@@ -2136,6 +2136,93 @@ cheats turn their flags on and off). mpbreachoffset, mppset and
 mpclearpset stay as in retail (development cheats; the client has nothing
 for them).
 
+### Player names and chat are used as format strings (CVE-2004-1500)
+
+Luigi Auriemma reported this in November 2004 for the games on the
+LithTech engine (advisory "lithfs-adv.txt", BID 11610). Tron 2.0 1.042 is
+on the list. No patch was made for Tron 2.0. A player sends a chat
+message or a taunt, or uses a name, that has format specifiers in it
+(`%n%n%n%n`, `%s%s%s`). The text is given to a printf-style function as
+its format. `%n` writes through the arguments that are not there, and
+`%s` reads through them: the program crashes.
+
+The text goes through these format calls:
+
+- Object.lto 0x100df390 (CGameServerShell::HandlePlayerTaunt), 0x100df800
+  (HandlePlayerMessage) and 0x100dfa60 (HandlePlayerGhostMessage,
+  src/Game/ObjectDLL/ObjectShared/GameServerShell.cpp). Each gives the
+  text of a remote player to `CPrint` as its format. The server crashes
+  when a player sends a chat message with specifiers in it.
+- Lithtech.exe 0x4746c0, server.dll 0x1002ec03 (CLTServer::CPrint), and
+  Lithtech.exe 0x476b80, server.dll 0x1003030a (si_BPrint,
+  src/Engine/runtime/server/src/serverde_impl.cpp). They format their
+  arguments, then give the result to `dsi_ConsolePrint` and to `BPrint`
+  as a format again. Thus each `CPrint("... %s ...", name)` of the game
+  code also formats the name. The same applies to the engine's message
+  for a missing class (LoadObjects, Lithtech.exe 0x4704f0, server.dll
+  0x1002b437, s_object.cpp) and to the packet log of the `ParseNet`
+  console variable (ParseMsg, server.dll 0x10021f03,
+  kernel/net/src/netmgr.cpp).
+- TRONSrv.exe 0x40be20 (CServerDlg::UpdateUI, src/Game/ServerApp/
+  ServerDlg.cpp) gives each console line of the engine to
+  WriteConsoleString as its format; 0x40d2c0 (OnConsoleSend) does this
+  with the operator's command, and 0x406b60
+  (ScmdConsoleDriver_ServerApp::WriteMessage) with the SCMD replies,
+  which have player names in them. 0x40e820 (WriteToErrorLog) gives each
+  line to `fprintf` as its format. Thus the dedicated server crashes in
+  its console too.
+- CShell.dll 0x100c9770 (CInterfaceMgr::OnMessage,
+  src/Game/ClientShellDLL/ClientShellShared/InterfaceMgr.cpp). It gives
+  the kill messages (with the names of the players) to `CPrint`, and the
+  messages for a player who joins or leaves to CGameClientShell::CSPrint
+  (0x100e2660), as their format. Thus a name with specifiers in it also
+  crashes the other players when that player joins, leaves or kills.
+  CGameClientShell::HandleMsgBPrint (0x100e46e0) gives the server's
+  `STC_BPRINT` text to CSPrint as its format.
+- Lithtech.exe 0x42b360 (PrintToErrorLog, src/Engine/runtime/client/src/
+  errorlog.cpp) gives each console line to `fprintf` as its format when
+  the error log is on (`ErrorLog 1`). The client prints the name of each
+  player who connects or joins (`MID_PLAYER_CONNECTED : Client %d (%s)`,
+  `MID_PI_JOIN - Adding client %d (%s)`): thus, with the log on, a name
+  with specifiers in it crashes the player who uses it and each player
+  already in the game.
+- Lithtech.exe 0x41aaa0 (con_ConsoleHistory, client/src/
+  consolecommands.cpp) prints each line of the console history as a
+  format: a typed command with specifiers in it crashes the game when
+  the player lists the history.
+
+Fixed in the modern build: each of these calls gives the text as an
+argument of `"%s"` (WriteToErrorLog and PrintToErrorLog use `fputs`).
+MODERN.md EN-84, GAME-151, APPS-5.
+
+### A long chat line overruns a stack buffer on the server and on each client
+
+Object.lto 0x100df800 (CGameServerShell::HandlePlayerMessage,
+src/Game/ObjectDLL/ObjectShared/GameServerShell.cpp) reads the chat text
+into 256 bytes, then writes the sender's name, ": " and the text into
+another buffer of 256 bytes with `sprintf`. CShell.dll 0x100c9770
+(CInterfaceMgr::OnMessage, InterfaceMgr.cpp, MID_PLAYER_MESSAGE) does the
+same with " : ". The chat box of the game does not send a line this
+long, but another client can send 255 characters: then the name and the
+line overrun the stack of the server and of each client.
+
+Fixed in the modern build: the server gives the name and the text to
+`CPrint` with no buffer, and the client uses `LTSNPrintF` (the line is
+cut at 255 characters). MODERN.md GAME-152.
+
+### A long line overruns the dedicated server's console buffer
+
+TRONSrv.exe 0x40b700 (CServerDlg::WriteConsoleString,
+src/Game/ServerApp/ServerDlg.cpp). The line is formatted into 500 bytes
+with `_vsnprintf(str, 499, ...)`, then `strcat(str, "\r\n")` adds two
+characters and the terminator. For a line of 498 characters or more they
+go past the end of the buffer; a line of 499 or more also has no
+terminator. The engine gives lines of up to 998 characters
+(`dsi_PrintToConsole`, server.dll 0x1000b7f2).
+
+Fixed in the modern build: the line is cut at 497 characters and
+terminated, so "\r\n" fits. MODERN.md APPS-5.
+
 ## NOLF2's and Contract J.A.C.K.'s bugs Tron 2.0 does not have
 
 - NOLF2's CRelationUser::RemoveRelation deletes the relation momento only

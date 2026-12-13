@@ -596,7 +596,14 @@ void CServerDlg::WriteConsoleString(LPCTSTR pMsg, ...)
 	}
 
 	va_start(marker, pMsg);
+#ifdef TRON20SRC_MODERN
+	// MODERN.md APPS-5: a line that filled str had no terminator, and the
+	// "\r\n" below went past its end. Keep room for both.
+	_vsnprintf( str, sizeof( str ) - 3, pMsg, marker );
+	str[sizeof( str ) - 3] = '\0';
+#else
 	_vsnprintf( str, sizeof( str ) - 1, pMsg, marker );
+#endif
 	va_end(marker);
 
 	int len = strlen(str);
@@ -1009,7 +1016,12 @@ void CServerDlg::UpdateUI()
 	pos = lstShellMsgs.GetHeadPosition( );
 	while( pos )
 	{
+#ifdef TRON20SRC_MODERN
+		// MODERN.md APPS-5 (CVE-2004-1500): text from players is not a format
+		WriteConsoleString( "%s", ( LPCTSTR )lstShellMsgs.GetNext( pos ));
+#else
 		WriteConsoleString( lstShellMsgs.GetNext( pos ));
+#endif
 	}
 
 	// Send data to dialog.
@@ -1341,7 +1353,12 @@ void CServerDlg::OnConsoleSend()
 	sprintf(sMsg, "<< %s >>  %s", sServer, sCmd);
 
 	// Update the UI with string.
+#ifdef TRON20SRC_MODERN
+	// MODERN.md APPS-5 (CVE-2004-1500): text from players is not a format
+	WriteConsoleString("%s", sMsg);
+#else
 	WriteConsoleString(sMsg);
+#endif
 
 	// Clear out the string from the control.
 	SetDlgItemText(IDC_CONSOLE_COMMAND, "");
@@ -1968,7 +1985,12 @@ bool CServerDlg::WriteToErrorLog( char const* pszMsg )
 	if( !pszMsg || !m_pErrorLogFile )
 		return false;
 
+#ifdef TRON20SRC_MODERN
+	// MODERN.md APPS-5 (CVE-2004-1500): text from players is not a format
+	fputs( pszMsg, m_pErrorLogFile );
+#else
 	fprintf( m_pErrorLogFile, pszMsg );
+#endif
 	if( pszMsg[ strlen( pszMsg ) - 1 ] != '\n' )
 		fprintf( m_pErrorLogFile, "\n" );
 	

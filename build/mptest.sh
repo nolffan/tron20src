@@ -25,10 +25,15 @@
 #   MPTEST_KEYS1/2="..."   what each client plays once it is in: keysyms,
 #                          wN (wait N seconds), fire (mouse button 1),
 #                          turn (the mouse to the right), click:X,Y (a
-#                          click on the 640x480 screen), shot:<name> (a
-#                          screenshot of that client); default: F1, a
+#                          click on the 640x480 screen), type:<text> (the
+#                          text typed, without spaces: for example "t
+#                          type:hello Return" sends a chat message),
+#                          shot:<name> (a screenshot of that client);
+#                          default: F1, a
 #                          team (client 1 the first, client 2 the second),
 #                          then a short walk, turns and discs thrown
+#   MPTEST_PLAYER1/2=<name> each client's player name (default Player1,
+#                          Player2; Host for the host of a listen game)
 #   MPTEST_LANONLY=0       a game that is not LAN only: the server reports
 #                          to GameSpy's master server (gone: what it
 #                          tries goes to wine-*.log with
@@ -159,16 +164,21 @@ for n in 1 2; do
     cfg="MPTEST_CFG$n"; cfg="${!cfg:-}"
     if [ -n "$cfg" ]; then cat "$(abs "$cfg")" >> "$RUN/c$n/autoexec.cfg" || exit 2; fi
 done
+# the player names (MPTEST_PLAYER1/2)
+PN1="${MPTEST_PLAYER1:-Player1}"; [ "$MODE" = listen ] && PN1="${MPTEST_PLAYER1:-Host}"
+PN2="${MPTEST_PLAYER2:-Player2}"
+# the console's parser takes % as an escape: %% is one %
+CN1="${PN1//%/%%}"; CN2="${PN2//%/%%}"
 if [ "$MODE" = listen ]; then
-    printf '%s +playername Host\r\n' "$CMDS" > "$RUN/c1/tron20cmds.txt"
+    printf '%s +playername %s\r\n' "$CMDS" "$CN1" > "$RUN/c1/tron20cmds.txt"
 else
-    printf '%s +playername Player1 +join 127.0.0.1:27888 +gametype %s\r\n' "$CMDS" "$GTNAME" > "$RUN/c1/tron20cmds.txt"
+    printf '%s +playername %s +join 127.0.0.1:27888 +gametype %s\r\n' "$CMDS" "$CN1" "$GTNAME" > "$RUN/c1/tron20cmds.txt"
 fi
 if [ "$MASTER" = local ]; then
     # client 2 finds the game in the Internet list (no +join)
-    printf '%s +playername Player2\r\n' "$CMDS" > "$RUN/c2/tron20cmds.txt"
+    printf '%s +playername %s\r\n' "$CMDS" "$CN2" > "$RUN/c2/tron20cmds.txt"
 else
-    printf '%s +playername Player2 +join 127.0.0.1:27888 +gametype %s\r\n' "$CMDS" "$GTNAME" > "$RUN/c2/tron20cmds.txt"
+    printf '%s +playername %s +join 127.0.0.1:27888 +gametype %s\r\n' "$CMDS" "$CN2" "$GTNAME" > "$RUN/c2/tron20cmds.txt"
 fi
 # The host's configuration is the one its profile names (Profiles/
 # Default.prf, [Multiplayer] ServerConfig, "Default" as shipped): ours.
@@ -245,6 +255,8 @@ play() {
             fire) DISPLAY=$d xdotool mousedown 1; sleep 0.3; DISPLAY=$d xdotool mouseup 1; sleep 1 ;;
             turn) DISPLAY=$d xdotool mousemove_relative -- 80 0; sleep 0.5 ;;
             shot:*) shot $p ${k#shot:} ;;
+            type:*) [ -n "$win" ] && DISPLAY=$d xdotool windowfocus $win 2>/dev/null
+               DISPLAY=$d xdotool type --delay 150 -- "${k#type:}"; sleep 0.5 ;;
             *) [ -n "$win" ] && DISPLAY=$d xdotool windowfocus $win 2>/dev/null
                DISPLAY=$d xdotool keydown $k; sleep 0.4; DISPLAY=$d xdotool keyup $k; sleep 0.5 ;;
         esac
@@ -320,16 +332,16 @@ montage -label '%f' -pointsize 9 "$RUN"/shots/*.png -tile 4x -geometry 320x240+2
 # (MID_PLAYER_CONNECTED) and names the other player (MID_PLAYER_INFO)
 J=1
 for n in $(seq 1 "$NCLIENTS"); do
-    me=Player$n; [ "$MODE" = listen ] && [ $n = 1 ] && me=Host
-    if grep -aq "MID_PLAYER_CONNECTED.*($me)" "$RUN/c$n/error.log" 2>/dev/null; then
+    eval "me=\$PN$n"
+    if grep -aF "MID_PLAYER_CONNECTED" "$RUN/c$n/error.log" 2>/dev/null | grep -aqF "($me)"; then
         echo "CLIENT$n JOINED as $me" >> "$RUN/result.txt"
     else
         echo "CLIENT$n NOJOIN" >> "$RUN/result.txt"; J=0
     fi
     for o in $(seq 1 "$NCLIENTS"); do
         [ $o = $n ] && continue
-        other=Player$o; [ "$MODE" = listen ] && [ $o = 1 ] && other=Host
-        grep -aq "MID_PLAYER_INFO.*($other)" "$RUN/c$n/error.log" 2>/dev/null \
+        eval "other=\$PN$o"
+        grep -aF "MID_PLAYER_INFO" "$RUN/c$n/error.log" 2>/dev/null | grep -aqF "($other)" \
             && echo "CLIENT$n SEES $other" >> "$RUN/result.txt" \
             || { echo "CLIENT$n DOES NOT SEE $other" >> "$RUN/result.txt"; J=0; }
     done

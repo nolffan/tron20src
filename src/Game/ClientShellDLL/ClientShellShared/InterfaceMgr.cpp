@@ -1928,7 +1928,12 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 					{
 						g_pLTClient->CPrint("MID_PLAYER_INFO:MID_PI_JOIN - Adding client %d (%s)", nID, szName);
 						m_ClientInfo.AddClient(szName, nID);
+#ifdef TRON20SRC_MODERN
+						// MODERN.md GAME-151 (CVE-2004-1500): text from players is not a format
+						g_pGameClientShell->CSPrint("%s", FormatTempString(IDS_JOINEDGAME, szName));
+#else
 						g_pGameClientShell->CSPrint(FormatTempString(IDS_JOINEDGAME, szName));
+#endif
 					}
 				} break;
 			case MID_PI_EXIST:
@@ -1982,7 +1987,12 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 			if (!m_ClientInfo.GetClientByID(nID,false))
 				return LTTRUE;
 
+#ifdef TRON20SRC_MODERN
+			// MODERN.md GAME-151 (CVE-2004-1500): text from players is not a format
+			g_pGameClientShell->CSPrint("%s", FormatTempString(IDS_LEFTGAME, m_ClientInfo.GetPlayerName(nID)));
+#else
             g_pGameClientShell->CSPrint(FormatTempString(IDS_LEFTGAME, m_ClientInfo.GetPlayerName(nID)));
+#endif
 
 			m_ClientInfo.RemoveClient(nID);
 
@@ -2092,7 +2102,12 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 				FormatString(IDS_TRON_HE_DEREZZED_HIM, szTmp, sizeof(szTmp), m_ClientInfo.GetPlayerName(nScorer), m_ClientInfo.GetPlayerName(nVictim));
 			}
 
+#ifdef TRON20SRC_MODERN
+			// MODERN.md GAME-151 (CVE-2004-1500): text from players is not a format
+			g_pLTClient->CPrint("%s", szTmp);
+#else
             g_pLTClient->CPrint(szTmp);
+#endif
 			g_pChatMsgs->AddMessage(szTmp);
 
             return LTTRUE;
@@ -2127,7 +2142,13 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 			if (IsMultiplayerGame() && clientID != -1)
 			{
 				char szTemp[256];
+#ifdef TRON20SRC_MODERN
+				// MODERN.md GAME-152: a name and a 255-character line
+				// overran szTemp
+				LTSNPrintF(szTemp, sizeof(szTemp), "%s : %s", m_ClientInfo.GetPlayerName(clientID), szMessage);
+#else
 				sprintf(szTemp,"%s : %s", m_ClientInfo.GetPlayerName(clientID), szMessage);
+#endif
 				g_pChatMsgs->AddMessage(szTemp, eType);
 			}
 			else

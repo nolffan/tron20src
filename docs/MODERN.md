@@ -931,6 +931,87 @@ same picture; EN-82 was checked by reading `d3d_InitFrustum2` and
 EN-79 is not reached in play: the client's `NewConnectionNotify` refuses
 only a second connection while one is open; it was checked by reading.
 
+### Player text is not a format (CVE-2004-1500)
+
+A chat message, a taunt or a player name with format specifiers in it
+(`%n`, `%s`) went to printf-style functions as their format, on the
+server and on the clients: a player could crash the server and every
+client (`RETAIL_BUGS.md`, "Player names and chat are used as format
+strings"). nolf2src (M-G5, M-G74, M-E40, M-G80), nolfsrc (M-P6-01,
+M-P6-14), avp2src (M-20, M-31) and cjacksrc (EN-63) fix the same bug. As
+cjacksrc does, each call now gives the text as an argument of `"%s"`.
+The text is not changed: a name or a line with `%` in it shows as it was
+typed. (nolfsrc and nolf2src also remove `%` from names and chat on the
+server, which protects retail clients on a modern server. This build
+does not: a retail client is open to this bug on any server.)
+
+* **EN-84:** the engine formats text only once. `CLTServer::CPrint` and
+  `si_BPrint` give their formatted text to `dsi_ConsolePrint` and `BPrint`
+  as an argument of `"%s"`. Thus each `CPrint("... %s ...", name)` of the
+  game code is safe. The same for the message of a missing class
+  (`LoadObjects`), the `ParseNet` packet log (`ParseMsg`) and the console
+  history (`con_ConsoleHistory`). The client's error log
+  (`PrintToErrorLog`) writes each line with `fputs`
+  (`server/src/serverde_impl.cpp`, `s_object.cpp`,
+  `kernel/net/src/netmgr.cpp`, `client/src/consolecommands.cpp`,
+  `client/src/errorlog.cpp`).
+* **GAME-151:** the game server prints the chat, the spectators' chat and
+  the taunts through `"%s"` (`ObjectShared/GameServerShell.cpp`
+  `HandlePlayerMessage`, `HandlePlayerGhostMessage`, `HandlePlayerTaunt`).
+  The client prints the kill messages, the messages for a player who
+  joins or leaves, and the server's `STC_BPRINT` text through `"%s"`
+  (`ClientShellShared/InterfaceMgr.cpp` `OnMessage`,
+  `GameClientShell.cpp` `HandleMsgBPrint`).
+* **GAME-152:** a chat line of 255 characters (more than the chat box
+  sends, but another client can send it) with the sender's name no
+  longer overruns a stack buffer: the server prints it with no buffer,
+  and the client writes it with `LTSNPrintF` (`GameServerShell.cpp`,
+  `InterfaceMgr.cpp`).
+* **APPS-5:** the dedicated server's console and log print text as text:
+  `UpdateUI` (the engine's console lines), `OnConsoleSend` (the operator's
+  command) and `ScmdConsoleDriver_ServerApp::WriteMessage` (the SCMD
+  replies) give the line to `WriteConsoleString` as an argument of
+  `"%s"`, and `WriteToErrorLog` writes it with `fputs`. A line of 498
+  characters or more no longer goes past `WriteConsoleString`'s buffer
+  (`src/Game/ServerApp/ServerDlg.cpp`, `ScmdConsoleDriver_ServerApp.cpp`).
+
+Not changed: the other calls that give a variable to a format function
+were examined. Their text comes from the game's data or from the program
+(for example `SetGameType`'s message, `GameClientShell.cpp`), not from a
+player. The chat queue, the scores and the server list show names and
+server names as text, with no format. `FormatString` and
+`FormatTempString` use `FormatMessage`, which does not read its inserts
+as formats.
+
+How this was tested: `make mptest` has `MPTEST_PLAYER1` and
+`MPTEST_PLAYER2` (the player names; the script doubles each `%` for the
+console's parser, which reads `%` as an escape) and a `type:` step for
+`MPTEST_KEYS1/2`. Client 2 typed the chat message key by key (`t`, then
+`shift+5 s` ten times and `shift+5 n` ten times, `Return`:
+`%s%s%s%s%s%s%s%s%s%s%n%n%n%n%n%n%n%n%n%n`). (`xdotool type` does not
+give the game's chat box a `%`.) On the legacy build:
+
+* dedicated server, that chat message: `TRONSrv.exe` crashes (a write to
+  0x73257325, the text `%s%s` read as an address); the clients stay.
+* listen server (client 1 hosts), the same message: the host crashes (a
+  read at 0x00000001).
+* dedicated server, client 2 named `%n%n%n%n%n%n%n%n` (the error log on,
+  as the script has it): both clients crash when client 2 joins; the
+  server stays.
+
+On the modern build the same three runs end with every program alive and
+both clients joined. The server's console and `tronsrv.log` have
+`Player2: %s%s%s%s%s%s%s%s%s%s%n%n%n%n%n%n%n%n%n%n`, and each client's
+chat shows the line as it was typed. The name is in the clients' logs
+and on the scores (Tab) as `%n%n%n%n%n%n%n%` (a name has 15 characters
+at most). A listen run with client 2 named `%s%s%s%s%s%s%s` and the same
+chat message: the host's console has
+`%s%s%s%s%s%s%s: %s%s...%n%n`, and both clients stay. The kill messages,
+the leave message, the SCMD replies, `ParseNet` and a missing class were
+not reached by the scripts. They use the same change and were checked by
+reading. The legacy build is unchanged: `make ci` passes. `make tests`
+ends ALIVE for each of its seven scripts on both builds.
+
 ### Frame rate
 
 The game runs at frame rates above 60, in single player and in

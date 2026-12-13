@@ -564,7 +564,12 @@ static void con_ConsoleHistory(int argc, char *argv[])
 		if ( !pLine )
 			break;
 		
+#ifdef TRON20SRC_MODERN
+		// MODERN.md EN-84 (CVE-2004-1500): text from players is not a format
+		dsi_ConsolePrint( "%s", pLine );
+#else
 		dsi_ConsolePrint( (char *)pLine );
+#endif
 		iCount++;
 	} while ( pHistory->Next() );
 	dsi_ConsolePrint( "%d commands", iCount );
