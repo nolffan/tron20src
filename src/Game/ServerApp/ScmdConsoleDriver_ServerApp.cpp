@@ -53,7 +53,12 @@ bool ScmdConsoleDriver_ServerApp::WriteMessage( char const* pszMessage )
 		return false;
 	}
 
+#ifdef TRON20SRC_MODERN
+	// MODERN.md APPS-5 (CVE-2004-1500): text from players is not a format
+	g_pDialog->WriteConsoleString( "%s", pszMessage );
+#else
 	g_pDialog->WriteConsoleString( pszMessage );
+#endif
 	
 	return true;
 }

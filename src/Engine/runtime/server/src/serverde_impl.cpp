@@ -822,7 +822,13 @@ void CLTServer::CPrint(const char *pMsg, ...)
 	LTVSNPrintF( msg, knBufferSize, pMsg, marker );
 	va_end(marker);
 
+#ifdef TRON20SRC_MODERN
+	// MODERN.md EN-84 (CVE-2004-1500): text from players is not a format
+	// (RETAIL_BUGS.md): msg is formatted already
+	dsi_ConsolePrint("%s", msg);
+#else
 	dsi_ConsolePrint(msg);
+#endif
 }
 
 uint32 CLTServer::GetPointContainers(const LTVector *pPoint, HOBJECT *pList, uint32 maxListSize)
@@ -2034,7 +2040,13 @@ void si_BPrint(const char *pMsg, ...)
 
 	va_end(marker);
 
+#ifdef TRON20SRC_MODERN
+	// MODERN.md EN-84 (CVE-2004-1500): text from players is not a format
+	// (RETAIL_BUGS.md): msg is formatted already
+	BPrint("%s", msg);
+#else
 	BPrint(msg);
+#endif
 }
 
 

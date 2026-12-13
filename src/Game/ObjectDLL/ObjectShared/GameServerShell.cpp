@@ -1490,7 +1490,12 @@ void CGameServerShell::HandlePlayerTaunt (HCLIENT hSender, ILTMessage_Read *pMsg
 		// So it shows up in GameSrv..
 		if(szString[0] && !(g_pLTServer->GetClientInfoFlags(hSender) & CIF_LOCAL))
 		{
+#ifdef TRON20SRC_MODERN
+			// MODERN.md GAME-151 (CVE-2004-1500): text from players is not a format
+			g_pLTServer->CPrint("%s", szString);
+#else
 			g_pLTServer->CPrint(szString);
+#endif
 		}
 
 		uint32 clientID = g_pLTServer->GetClientID(hSender);
@@ -1714,10 +1719,17 @@ void CGameServerShell::HandlePlayerMessage (HCLIENT hSender, ILTMessage_Read *pM
 	{
 		CPlayerObj* pPlayer = GET_PLAYER(hSender);
 
+#ifdef TRON20SRC_MODERN
+		// MODERN.md GAME-151 (CVE-2004-1500): text from players is not a
+		// format; and GAME-152: no szMsg, which a name and a 255-character
+		// line overran
+		g_pLTServer->CPrint( "%s: %s", pPlayer ? pPlayer->GetNetUniqueName() : "NULL", szString );
+#else
 		char szMsg[256] = {0};
 		sprintf( szMsg, "%s: %s", pPlayer ? pPlayer->GetNetUniqueName() : "NULL", szString );
     
 		g_pLTServer->CPrint( szMsg );
+#endif
 	}
 	uint32 clientID = g_pLTServer->GetClientID(hSender);
 
@@ -1781,7 +1793,12 @@ void CGameServerShell::HandlePlayerGhostMessage (HCLIENT hSender, ILTMessage_Rea
 	// So it shows up in GameSrv..
     if(szString[0] && !(g_pLTServer->GetClientInfoFlags(hSender) & CIF_LOCAL))
 	{
+#ifdef TRON20SRC_MODERN
+		// MODERN.md GAME-151 (CVE-2004-1500): text from players is not a format
+		g_pLTServer->CPrint( "%s", szString );
+#else
 		g_pLTServer->CPrint( szString );
+#endif
 	}
 
 	// now send the string to all clients on the same team

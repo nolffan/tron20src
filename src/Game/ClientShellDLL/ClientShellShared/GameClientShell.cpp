@@ -2414,7 +2414,12 @@ void CGameClientShell::HandleMsgBPrint (ILTMessage_Read *pMsg)
 {
 	char msg[50];
 	pMsg->ReadString(msg, sizeof(msg));
+#ifdef TRON20SRC_MODERN
+	// MODERN.md GAME-151 (CVE-2004-1500): text from players is not a format
+	CSPrint("%s", msg);
+#else
 	CSPrint(msg);
+#endif
 }
 
 // ----------------------------------------------------------------------- //

@@ -15,7 +15,12 @@ void PrintToErrorLog(const char *pMsg)
 {
 	if(g_bErrorLog && g_ErrorLogFP)
 	{
+#ifdef TRON20SRC_MODERN
+		// MODERN.md EN-84 (CVE-2004-1500): text from players is not a format
+		fputs(pMsg, g_ErrorLogFP);
+#else
 		fprintf(g_ErrorLogFP, pMsg);
+#endif
 		if (pMsg[strlen(pMsg)-1] != '\n')
 			fprintf(g_ErrorLogFP, "\n");
 		
