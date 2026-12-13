@@ -1344,3 +1344,41 @@ float CArcCtrl::VectorToAngle( float x, float y )
 	return result;
 }
 
+
+#ifdef TRON20SRC_MODERN
+// ----------------------------------------------------------------------- //
+//
+//	MODERN.md CL-26: the points on the arc that the controller moves the
+//	cursor to (CScreenSubroutines's Pad functions). Modern build only.
+//
+// ----------------------------------------------------------------------- //
+
+void CArcCtrl::PadGetRange(int iSeg, int &iFirst, int &iLast)
+{
+	iFirst = iLast = -1;
+	if (m_SectorArray && iSeg >= 0 && iSeg < m_nNumSegments)
+		m_SectorArray[iSeg].GetRange(iFirst, iLast);
+}
+
+// The point at fSegments segments past the start of the arc, half way
+// between its radii: OnMouseMove takes it for the segment it is in.
+LTIntPt CArcCtrl::PadPoint(float fSegments)
+{
+	float fRadius = (m_fInnerRadius + m_fOuterRadius) * 0.5f;
+	float fAngle = m_fArcStart + fSegments * m_fSegmentTheta;
+
+	return LTIntPt((int)(m_Position.x + ltcosf(fAngle) * fRadius),
+		(int)(m_Position.y - ltsinf(fAngle) * fRadius));
+}
+
+// The point in the gap before the start (bStart) or after the end of the
+// arc: a library's rotate buttons (as GetHotPos).
+LTIntPt CArcCtrl::PadGapPoint(bool bStart)
+{
+	float fRadius = (m_fInnerRadius + m_fOuterRadius) * 0.5f;
+	float fAngle = bStart ? m_fArcStart - ARC_GAP_ANGLE * 0.5f : m_fArcEnd + ARC_GAP_ANGLE * 0.5f;
+
+	return LTIntPt((int)(m_Position.x + ltcosf(fAngle) * fRadius),
+		(int)(m_Position.y - ltsinf(fAngle) * fRadius));
+}
+#endif

@@ -31,6 +31,7 @@
 #include "MenuPieceModel.h"
 #include "DuplicateSubroutineDlg.h"
 #include "PopupText.h"
+#include "ScreenSubroutinesPad.h"
 
 // RETAIL: every TU that includes this header has these initializers
 const int NUM_SECTORS = 24;
@@ -97,6 +98,13 @@ public:
 	// (0x10094ddb..0x10094e03; the names are ours)
 	void		FlashLibrary(int nLibrary)	{m_Libraries[nLibrary].StartFlash();}
 	void		UpdateModels()				{m_ModelMgr.Update();}
+
+#ifdef TRON20SRC_MODERN
+	// MODERN.md CL-26: the controller on this screen (SubroutinesPad_Update,
+	// ScreenSubroutinesPad.h): SUBPAD_DONE or SUBPAD_ESCAPE
+	int			PadUpdate(int nArrowKey, uint32 dwActions, float fStickX, float fStickY,
+					float fFrameTime, bool bConnected);
+#endif
 
 protected:
 
@@ -211,6 +219,45 @@ protected:
 	HLTSOUND		m_hAnimSound;				// +0x4fc0
 	bool			m_bLibraryCCWHot;			// +0x4fc4
 	bool			m_bLibraryCWHot;			// +0x4fc5
+
+#ifdef TRON20SRC_MODERN
+	// MODERN.md CL-26: the controller (after the retail members: the
+	// modern build's class is larger)
+	enum
+	{
+		PAD_AREA_MEMORY = 0,		// the system memory
+		PAD_AREA_LIBRARY,			// the three libraries: +0..2
+		PAD_AREA_PROCS = PAD_AREA_LIBRARY + NUM_LIBRARIES,	// procedurals, optimizer
+		PAD_AREA_RATINGS,			// the ratings, the upgrade points
+		PAD_AREA_BUTTONS,			// Clear, the tool tips
+		PAD_AREA_DIALOG,			// the duplicate dialog's KEEP buttons
+		PAD_AREA_COUNT,
+		PAD_MAX_TARGETS = 96,
+	};
+	struct PadTarget
+	{
+		LTIntPt		pos;
+		int			nArea;
+	};
+
+	int			PadTargets(PadTarget * pTargets);
+	int			PadNearest(PadTarget * pTargets, int nTargets, LTIntPt pos, int nArea, int nMaxDist);
+	void		PadMoveTo(LTIntPt pos);
+	void		PadClick(LTIntPt pos, bool bRight);
+	void		PadArrow(int nKey);
+	void		PadArea(int nStep);
+	void		PadProcess();
+	bool		PadProcessTarget(PlayerSubroutine * pSub, LTIntPt * pPos);
+	void		PadRender();
+
+	bool			m_bPadActive;				// the pad was the last input
+	LTIntPt			m_PadPos;					// where the pad put the cursor
+	LTIntPt			m_PadResume;				// where it was when the screen closed (-1: none)
+	LTIntPt			m_PadAreaPos[PAD_AREA_COUNT];	// the last point in each area
+	float			m_fPadCursorX, m_fPadCursorY;	// the right stick's cursor, unrounded
+	CUIPolyString *	m_pPadPrompt;
+	int				m_nPadPromptId;
+#endif
 };
 
 #endif // _SCREEN_SUBROUTINES_H_

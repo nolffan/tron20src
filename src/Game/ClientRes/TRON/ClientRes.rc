@@ -6872,6 +6872,16 @@ BEGIN
     IDS_MODERN_PAD_DEVICE           "Controller"
     IDS_MODERN_PAD_SCREENTITLE      "CONTROLLER"
 END
+
+// MODERN.md CL-26: the subroutine screen's controller prompts
+STRINGTABLE DISCARDABLE
+BEGIN
+    IDS_MODERN_PAD_SUBS             "A  Pick up / Select     X  Repair / Upgrade     Y  Load / Unload     LB RB  Area     LT RT  Turn library     B  Done"
+    IDS_MODERN_PAD_SUBS_CARRY       "A  Put here     X  Repair / Upgrade     Y or B  Put back     LT RT  Turn library"
+    IDS_MODERN_PAD_SUBS_RATING      "A  Add a point     Y  Remove a point     LB RB  Area     B  Done"
+    IDS_MODERN_PAD_SUBS_DIALOG      "D-pad  Select     A  Keep this copy"
+    IDS_MODERN_PAD_SUBS_POPUP       "A  Continue"
+END
 #endif
 
 CREDITS                 TEXT    DISCARDABLE "credits.txt"

@@ -1082,6 +1082,12 @@
 #define IDS_MODERN_PAD_CONFIRMRESTORE   31314
 #define IDS_MODERN_PAD_DEVICE           31315
 #define IDS_MODERN_PAD_SCREENTITLE      31316
+// MODERN.md CL-26: the subroutine screen's controller prompts
+#define IDS_MODERN_PAD_SUBS             31320
+#define IDS_MODERN_PAD_SUBS_CARRY       31321
+#define IDS_MODERN_PAD_SUBS_RATING      31322
+#define IDS_MODERN_PAD_SUBS_DIALOG      31323
+#define IDS_MODERN_PAD_SUBS_POPUP       31324
 #endif
 
 // Next default values for new objects

@@ -46,6 +46,14 @@ public:
 	PlayerSubroutine*	GetKeptSubroutine(int x, int y);
 
 	bool	IsVisible() const { return m_bVisible; }
+#ifdef TRON20SRC_MODERN
+	// MODERN.md CL-26: the middle of a KEEP button, for the controller
+	LTIntPt	PadKeep(bool bSecond)
+	{
+		LTRect & rc = bSecond ? m_rcSecondKeep : m_rcFirstKeep;
+		return LTIntPt((rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2);
+	}
+#endif
 
 private:
 	PlayerSubroutine*	m_pFirst;			// +0x0

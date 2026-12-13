@@ -47,6 +47,15 @@
  * Escape; the engine's bindings do not see those buttons meanwhile
  * (PadHoldButtons, EN-20), so taking a choice does not jump.
  *
+ * The subroutine screen (CL-26): its own controls (CScreenSubroutines::
+ * PadUpdate): the d-pad or the left stick moves its cursor from target to
+ * target, the right stick moves it freely, A, X and Y are its clicks and
+ * actions, LB / RB its areas, LT / RT turn a library, B puts a carried
+ * subroutine back or closes the screen, Start and Back close it. The
+ * engine's bindings do not see the pad's buttons meanwhile (PadHoldButtons),
+ * so Back, which opens the screen in play, does not open it again when it
+ * closes it, and no button does its play command after the screen closes.
+ *
  * Modern build only (TRON20SRC_MODERN).
  */
 
@@ -58,6 +67,7 @@
 #include "HUDMgr.h"
 #include "HUDDecision.h"
 #include "TRON/HUDTronDecision.h"
+#include "TRON/ScreenSubroutinesPad.h"
 #include "ProfileMgr.h"
 #include "CommandIDs.h"
 #include "SharedMovement.h"
@@ -93,6 +103,11 @@ namespace
 	// The buttons a decision takes from the bindings while it is up.
 	const WORD	c_wDecisionButtons = PAD_A | PAD_B | PAD_DPAD;
 
+	// CL-26: the buttons the subroutine screen takes (all but the sticks'
+	// clicks)
+	const WORD	c_wSubroutineButtons = PAD_A | PAD_B | PAD_X | PAD_Y | PAD_DPAD |
+		PAD_LEFT_SHOULDER | PAD_RIGHT_SHOULDER | PAD_BACK | PAD_START;
+
 	PadState	s_Pad;
 	bool		s_bPad;									// connected, and the game has the foreground
 	float		s_fFrameTime;
@@ -112,6 +127,9 @@ namespace
 	// The decision window up, and its highlighted choice.
 	void*		s_pDecision;
 	int			s_nPadChoice = -1;
+
+	// CL-26: the triggers pressed last frame (the subroutine screen)
+	bool		s_bPrevLT, s_bPrevRT;
 
 	struct PadDefault
 	{
@@ -374,10 +392,58 @@ namespace
 			s_nCycleTurn = 0;
 	}
 
+	// CL-26: the subroutine screen's own controls, when it is up; false
+	// when it is not
+	bool UpdateSubroutines(WORD wPressed)
+	{
+		unsigned long dwActions = 0;
+		bool bLT = s_Pad.bLeftTrigger >= c_nTriggerAt;
+		bool bRT = s_Pad.bRightTrigger >= c_nTriggerAt;
+		float fX, fY;
+		int nKey;
+
+		if (!SubroutinesPad_IsUp())
+		{
+			s_bPrevLT = s_bPrevRT = false;
+			return false;
+		}
+
+		if (wPressed & PAD_A)				dwActions |= SUBPAD_A;
+		if (wPressed & PAD_B)				dwActions |= SUBPAD_B;
+		if (wPressed & PAD_X)				dwActions |= SUBPAD_X;
+		if (wPressed & PAD_Y)				dwActions |= SUBPAD_Y;
+		if (wPressed & PAD_LEFT_SHOULDER)	dwActions |= SUBPAD_LB;
+		if (wPressed & PAD_RIGHT_SHOULDER)	dwActions |= SUBPAD_RB;
+		if (wPressed & PAD_BACK)			dwActions |= SUBPAD_BACK;
+		if (wPressed & PAD_START)			dwActions |= SUBPAD_START;
+		if (bLT && !s_bPrevLT)				dwActions |= SUBPAD_LT;
+		if (bRT && !s_bPrevRT)				dwActions |= SUBPAD_RT;
+
+		Stick(s_Pad.sThumbRX, s_Pad.sThumbRY, s_vtLookDeadZone.GetFloat(0.15f), &fX, &fY);
+
+		// the arrow key, repeating; its timer is the menus' (Repeat)
+		nKey = Direction(true);
+		if (!Repeat(nKey))
+			nKey = 0;
+
+		if (SubroutinesPad_Update(nKey, dwActions, fX, fY, s_fFrameTime, s_bPad) == SUBPAD_ESCAPE)
+			PressKey(VK_ESCAPE);
+
+		s_bPrevLT = bLT;
+		s_bPrevRT = bRT;
+		SetHold(c_wSubroutineButtons);
+		s_pDecision = LTNULL;
+		s_nPadChoice = -1;
+		return true;
+	}
+
 	// Outside play: the keys of the menus and screens.
 	void UpdateMenus(WORD wPressed)
 	{
 		int nKey;
+
+		if (!s_bCapture && UpdateSubroutines(wPressed))
+			return;
 
 		SetHold(0);
 		s_pDecision = LTNULL;
