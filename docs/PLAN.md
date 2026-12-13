@@ -616,7 +616,7 @@ Xvfb cannot show:
   Wine's has none; on Windows the music plays as in retail;
 - antialiasing and anisotropic filtering on a real graphics card (under
   Wine the device log is the check, CL-34);
-- a real controller (the tests use the test pad, CL-20 to CL-25);
+- a real controller (the tests use the test pad, CL-20 to CL-26);
 - Windows itself (V-sync in a window, the DirectMusic manifest, the raw
   mouse);
 - Internet play through OpenSpy's public servers (the tests use a local

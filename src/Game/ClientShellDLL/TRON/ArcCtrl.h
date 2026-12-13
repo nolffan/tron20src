@@ -164,6 +164,15 @@ public:
 
 	void		Build();										// RETAIL: 0x10002760
 
+#ifdef TRON20SRC_MODERN
+	// MODERN.md CL-26: the controller's points on the arc (ScreenSubroutines.cpp)
+	int			PadNumSegments()		{return m_nNumSegments;}
+	int			PadHighlightSegments()	{return m_nNumHighlightSegments;}
+	void		PadGetRange(int iSeg, int &iFirst, int &iLast);
+	LTIntPt		PadPoint(float fSegments);
+	LTIntPt		PadGapPoint(bool bStart);
+#endif
+
 protected:
 	void		ComputeOptimalTesselation();					// RETAIL: 0x10002700
 	float		VectorToAngle(float x, float y);				// RETAIL: 0x10002bb0

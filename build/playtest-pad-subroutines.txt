@@ -1,0 +1,159 @@
+# playtest-pad-subroutines.txt -- the modern build's controller on the
+# subroutine screen (MODERN.md CL-26; GitHub issue #1), with the test pad
+# (TRON20SRC_PADTEST), with the mouse between (the mouse does the same,
+# and takes the cursor from the pad), and F1 and Escape. Run it on the
+# modern game directory:
+#   make test TEST_GAME=out/tron20-modern-release \
+#     TEST_SCRIPT=build/playtest-pad-subroutines.txt
+# world: Worlds\RetailSinglePlayer\M01-01
+window 240
+skipcine 180
+pad
+wait 2
+# the procedurals, each subroutine at alpha, and the level's ideal
+# subroutines and build points
+key grave
+wait 1
+type cheat mpsubalpha
+key Return
+wait 1
+type cheat mpideal
+key Return
+wait 1
+key grave
+wait 2
+# --- the controller ---
+# Back opens the screen (CL-21)
+tap back
+wait 8
+shot p00-open
+# right: onto the system memory; RB: the combat library, its first
+# subroutine (the library opens, the tool tip shows)
+tap right
+wait 0.7
+tap rb
+wait 1.5
+shot p01-library
+# A: pick it up; the d-pad: to a place in the memory; A: put it there
+# (the cursor goes with it)
+tap a
+wait 1
+shot p02-carry
+tap down
+wait 0.7
+shot p03-place
+tap a
+wait 1
+shot p04-placed
+# Y: out of the memory, back into its library
+tap y
+wait 1
+shot p05-unloaded
+# --- the mouse: over the combat library's first sector (it opens, the
+# tool tip shows, the prompts go); click: pick up; click on the free place
+# at the lower left of the memory: put it there; right click: back to the
+# library; right click on it in the library: into the memory; click on the
+# next sector: pick up; right click: put it back
+mmove 443 80
+wait 1.5
+shot m00-hover
+mclick 443 80
+wait 1
+shot m01-carry
+mmove 249 363
+wait 1
+mclick 249 363
+wait 1
+shot m02-placed
+click 3
+wait 1
+shot m03-unloaded
+mmove 443 80
+wait 1.5
+click 3
+wait 1
+shot m04-loaded
+mclick 397 53
+wait 1
+shot m05-carry
+click 3
+wait 1
+shot m06-putback
+# --- the controller again: the prompts come back
+# RB: the next library; A: pick up; B: put it back (the carry is
+# cancelled); Y: into the memory; RT: turn the library
+tap rb
+wait 1.5
+tap a
+wait 1
+shot p06-carry
+tap b
+wait 1
+shot p07-putback
+tap y
+wait 1
+shot p08-loaded
+tap rt
+wait 1
+shot p09-turned
+# LB, LB: back to the system memory, on the subroutine that the mouse
+# loaded
+tap lb
+wait 0.5
+tap lb
+wait 1
+shot p10-memory
+# B closes the screen (the subroutines compile); the memory is infected;
+# Back opens the screen again: the subroutine is still in the memory, now
+# corrupt; the first arrow goes back to it, X sends it to the Disinfect
+# procedural
+tap b
+wait 3
+shot p11-closed
+key grave
+wait 1
+type cheat mpcorruption
+key Return
+wait 1
+key grave
+wait 2
+tap back
+wait 8
+shot p12-reopened
+tap up
+wait 1
+shot p13-corrupt
+tap x
+wait 1.5
+shot p14-disinfect
+# RB: each area in turn (the libraries, the procedurals, the ratings,
+# the buttons), with its tool tip
+tap rb
+wait 1
+shot p15-area
+tap rb
+wait 1
+shot p16-area
+tap rb
+wait 1
+shot p17-area
+tap rb
+wait 1
+shot p18-area
+tap rb
+wait 1
+shot p19-area
+tap rb
+wait 1
+shot p20-area
+# Start closes the screen
+tap start
+wait 3
+shot p21-closed
+# F1 opens the screen, Escape closes it (as retail)
+key F1
+wait 8
+shot k00-open
+key Escape
+wait 3
+shot k01-closed

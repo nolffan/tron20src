@@ -1368,8 +1368,8 @@ rates. A controller (an XInput pad: an Xbox-style pad, or what Steam Input
 gives) plays the game, the light cycles and the menus. The engine half of
 the controller (EN-20 to EN-22) came from cjacksrc's; the game half is
 Tron 2.0's own, made with the design of cjacksrc's CL-20 to CL-24 and
-nolf2src's M-G47, M-G60 to M-G63. The strings are 31300 to 31316 (the
-block 31300 to 31399 is the controller's).
+nolf2src's M-G47, M-G60 to M-G63. The strings are 31300 to 31316 and
+31320 to 31324 (the block 31300 to 31399 is the controller's).
 
 * **EN-24: raw mouse input.** The system mouse (`##mouse`) comes from
   `WM_INPUT` and not from DirectInput: the counts of the mouse, with no
@@ -1457,8 +1457,9 @@ block 31300 to 31399 is the controller's).
   (`clientpad.cpp` `Pad_DefaultBindings`; `ProfileMgr.cpp` `LoadControls`,
   `ApplyBindings`.)
 * **CL-22: menus, cut-scenes and decisions with the controller.** Out of
-  play (the menus and screens, a message box, the subroutine screen, a
-  paused game, the loading screens, a movie) the d-pad or the left stick
+  play (the menus and screens, a message box, a paused game, the loading
+  screens, a movie; the subroutine screen has its own controls, CL-26)
+  the d-pad or the left stick
   is the arrow keys (they repeat after 0.4 s, every 0.12 s), A is Enter,
   B and Start are Escape. In play Start is Escape (the menu), and A in a
   cut-scene or when the player is dead is Space. While a decision window
@@ -1494,6 +1495,84 @@ block 31300 to 31399 is the controller's).
   flags of Forward and Backward). The right stick turns the camera, as
   the mouse does. (`clientpad.cpp`; `VehicleMgr.cpp`
   `UpdateLightCycleControlFlags`.)
+* **CL-26: the subroutine screen with the controller** (GitHub issue #1:
+  "Gamepad support at F1 screen"). Retail's subroutine screen (F1, or
+  Back: CL-21) works only with the mouse. Its mouse actions are:
+  * the pointer over a subroutine, a procedural, a rating, the upgrade
+    points, a library's rotate buttons, Clear or the tool tips' toggle
+    shows its tool tip (with "Show Tooltips: Always"; else while Tab is
+    held). The pointer over a closed library opens it;
+  * a click on a subroutine picks it up (base code never moves; a bad
+    block only to a procedural or back to its own sector). With a
+    subroutine on the pointer, a click puts it into the system memory
+    (into the segments under the pointer; a subroutine there changes
+    places with it; on base code or a bad block, into the first free
+    segments), into a procedural that takes its state (for example
+    Disinfect: a corrupt one; Port: a foreign one), onto the
+    optimizer (an optimizer's screen: a better version), or into its own
+    library. A drag (the button held for 0.5 s or more) does the same
+    where the button comes up;
+  * a click on a procedural takes its subroutine out of it;
+  * a right click on a subroutine in a library puts it into the first
+    free segments of the system memory; on one in the system memory, back
+    into its library; on a procedural, takes its subroutine out. With a
+    subroutine on the pointer, a right click puts it back;
+  * a click (or a double click) on a library's rotate button, or the
+    wheel over a library, turns the library;
+  * a click on a rating's left or right button removes or adds an
+    upgrade point;
+  * a click on Clear puts every subroutine of the system memory back into
+    its library; a click on the toggle changes "Show Tooltips";
+  * the duplicate dialog (two copies of a subroutine): a click on KEEP;
+  * a popup: a click (or a key) closes it. F1 or Escape closes the screen
+    (the subroutines compile into the player's).
+
+  The modern build gives the screen to the controller: the pad moves the
+  screen's own cursor, and its buttons are the clicks of the mouse at the
+  cursor. Thus the screen does what it does for the mouse: the same hot
+  subroutine, highlights, sounds, tool tips and rules. The d-pad or the
+  left stick (repeating as in the menus) moves the cursor to the next
+  target in that direction (the nearest ahead, and least to the side): the
+  system memory's segments (with nothing on the cursor: each subroutine
+  and each free segment; with a subroutine: each place for it, the
+  highlight shows its segments), the libraries' sectors and rotate
+  buttons (with a subroutine on the cursor, only an open library), the
+  procedurals, the optimizer, the ratings, the upgrade points, Clear and
+  the toggle; in the duplicate dialog, the two KEEP buttons. The right
+  stick moves the cursor freely (400 pixels a second at 640x480, at full
+  travel), for any point that the targets do not cover. The buttons:
+
+  | Button | Action |
+  |---|---|
+  | A | the click: pick up, put down (the cursor then goes to where the subroutine went), the buttons, KEEP; on a rating, add a point |
+  | X | repair or upgrade: the subroutine under the cursor (or on it) goes to the procedural that takes it, or to the optimizer, as a drag there does; a subroutine that none takes gives the "can't drop" sound |
+  | Y | the right click: from a library into the system memory, or back; out of a procedural; a carried subroutine back. On a rating, remove a point |
+  | B | a carried subroutine back; with none, close the screen (Escape) |
+  | LB, RB | the previous or next area (the system memory, the three libraries, the procedurals and the optimizer, the ratings and the upgrade points, the buttons), at the point where the cursor last was in it |
+  | LT, RT | turn the library under the cursor (the wheel) |
+  | Start, Back | close the screen (as Escape and F1; Back also opens it in play, CL-21) |
+
+  A line at the bottom of the page names the buttons for what is under
+  the cursor (strings 31320 to 31324: nothing on the cursor, a carried
+  subroutine, a rating, the duplicate dialog, a popup). It shows while the
+  controller has the cursor: when the mouse moves, the mouse has it (the
+  line goes) until the pad is used again. When the screen opens again,
+  the pad's first arrow goes back to the target that it was on when the
+  screen closed (play moves the pointer meanwhile). The engine's bindings
+  do not see the pad's buttons while the screen is up (`PadHoldButtons`):
+  Back, which opens the screen on its release in play, does not open it
+  again after it closes it, and B or X do not duck or activate after the
+  screen closes. The triggers are not held back (XInput's button bits do
+  not have them): a trigger held while the screen closes fires. The mouse
+  and the keyboard work as in retail: the retail functions do not change.
+  (`TRON/ScreenSubroutines.cpp`: `SubroutinesPad_Update`,
+  `CScreenSubroutines::PadUpdate`, `PadTargets`, `PadArrow`, `PadArea`,
+  `PadProcess`, `PadRender`, and lines in the constructor, `Term`,
+  `OnFocus`, `Render`; `ScreenSubroutines.h`; `TRON/ScreenSubroutinesPad.h`,
+  new: what `clientpad.cpp` sees; `ArcCtrl.cpp`, `.h`: `PadGetRange`,
+  `PadPoint`, `PadGapPoint`; `RatingBarCtrl.h`, `DuplicateSubroutineDlg.h`:
+  accessors; `clientpad.cpp` `UpdateSubroutines`; `ClientResShared.h`,
+  `TRON/ClientRes.rc`.)
 
 Tested with the test pad (`TRON20SRC_PADTEST`, the `pad` and `tap`
 commands of the playtest scripts), looked at in the shots:
@@ -1516,9 +1595,36 @@ commands of the playtest scripts), looked at in the shots:
   and 0.195 between pad and keys, 0.20 to 0.22 to no input). The speed
   (the triggers) is not measured.
 
+* `build/playtest-pad-subroutines.txt` (CL-26; M01-01, with `Cheat
+  mpsubalpha` and `Cheat mpideal`): Back opens the screen and the prompts
+  show; the d-pad goes onto the system memory, RB to the combat library
+  (it opens, the Sequencer's tool tip); A picks the Sequencer up (the
+  prompts change), the d-pad down and A put it into the memory (on base
+  code: into the first free segments, red at the lower left; the cursor
+  and the tool tip go with it); Y takes it back into the library. Then the
+  mouse: the pointer over the library (its tool tip, the prompts go), a
+  click picks the Sequencer up, a click at the lower left puts it there, a
+  right click takes it out, a right click in the library puts it in, a
+  click and a right click pick up the next one and put it back. Then the
+  pad again (the prompts come back): RB to the defense library, A and B
+  (picked up, put back), Y (Submask into the memory, red at the right),
+  RT (the library turns), LB, LB (back onto the Sequencer in the memory,
+  its tool tip). B closes the screen; `Cheat mpcorruption`; Back opens it:
+  the Sequencer is "35 % corrupt" and the free segments are bad blocks; the
+  first arrow goes back onto it, X: "Currently being worked on by Disinfect
+  Procedural". RB six times: the three libraries, the Disinfect procedural
+  ("Working on Sequencer"), the Health rating (the rating prompts), Clear,
+  each with its tool tip. Start
+  closes the screen; F1 opens it and Escape closes it, as retail.
+
 Not tested: a real controller (none under Wine and Xvfb), the decision
 windows with the pad (no decision in the first minutes of the first
-level), Configure controls' capture of a pad button, and the Back binding.
+level), Configure controls' capture of a pad button. On the subroutine screen
+(CL-26): adding and removing upgrade points (M01-01 with the cheats has
+none to spend: "0 / 100 Total"), the optimizer (it needs an optimizer in
+the level), the Port and Defrag procedurals with a foreign subroutine or a
+bad block, the duplicate dialog, a popup, and the right stick (its code
+moves the same cursor as the d-pad).
 
 ### Console
 
@@ -1704,7 +1810,7 @@ in `RETAIL_BUGS.md`.
 | EN-13 | the console print does not write past its buffer (nolf2src M-E10); checked: `CPrint` (0x408740), `dsi_PrintToConsole` (0x42a630) byte-identical; kept, RETAIL_BUGS.md | `clientde_impl.cpp`, `dsys_interface.cpp` | done (above) |
 | EN-14 | error messages name their own function (nolf2src M-E11); checked: the ten functions byte-identical, the wrong names referenced from them and the right ones not in the image; kept, RETAIL_BUGS.md | `clientde_impl.cpp`, `winclientde_impl.cpp`, `client_iltphysics.cpp`, `ltinfo_impl.cpp`, `soundmgr.cpp` | done (above) |
 | EN-15 | `streamsim_Open` closes its file on an error (nolf2src M-E12); checked: `streamsim_Open` (0x485480) byte-identical; kept, RETAIL_BUGS.md | `streamsim.cpp` | done (above) |
-| EN-20 | `##gamepad`: the XInput pad as a DirectInput gamepad (cjacksrc EN-20; `src/tron20src/xinput/`); checked, kept; the game half is CL-20 to CL-25 | `kernel/src/sys/win/input.cpp` | Input: done (below) |
+| EN-20 | `##gamepad`: the XInput pad as a DirectInput gamepad (cjacksrc EN-20; `src/tron20src/xinput/`); checked, kept; the game half is CL-20 to CL-26 | `kernel/src/sys/win/input.cpp` | Input: done (below) |
 | EN-21 | DirectInput joysticks are left out (cjacksrc EN-21); checked, kept; `JoystickDisable` also disables `##gamepad` | `input.cpp` | Input: done (below) |
 | EN-22 | no DirectInput device enumeration (cjacksrc EN-22); checked, kept | `input.cpp` | Input: done (below) |
 | EN-23 | mouse look: the whole buffer once a frame, no smoothing (nolf2src M-E3); checked, kept; the retail bug is in RETAIL_BUGS.md | `input.cpp` | Input: done (below) |
@@ -1832,7 +1938,7 @@ Done: EN-44 and EN-45 (under "Done", "Frame rate").
 
 ### Input
 
-Done: EN-24, CL-20 to CL-25 (under "Done", "Input").
+Done: EN-24, CL-20 to CL-26 (under "Done", "Input").
 
 ### Middleware
 
@@ -1864,7 +1970,7 @@ DLL names in every retail binary):
 | `TRON/ScreenDisplay.cpp` | Display (CL-30, CL-31, CL-32, CL-33), Frame rate (EN-44: one frame-limit control) | Display owns it; Frame rate adds its control after Display |
 | `ClientShellShared/PlayerCamera.cpp`, `PlayerMgr.cpp`, `TRON/TronPlayerMgr.cpp` | Display (CL-33: FOV), Frame rate (EN-45: frame-time steps) | separate functions; coordinate |
 | `ClientShellShared/GameClientShell.cpp`, `TRON/TronGameClientShell.cpp` | Display (CL-33), Input (CL-20: the pad's update), Console (EN-70: `OnEvent`'s `LTEVENT_CONSOLE` case, `HookedWindowProc`'s first test, `GetPosFn`, `SetPosFn`) | separate functions |
-| `tron20src/xinput/clientpad.cpp` | Input (CL-20), Console (EN-70: one test in `Pad_Update`) | Console adds only that test |
+| `tron20src/xinput/clientpad.cpp` | Input (CL-20, CL-26), Console (EN-70: one test in `Pad_Update`) | Console adds only that test |
 | `client/src/sys/win/winclientde_impl.cpp` | Display (EN-11, ...), Console (EN-70: `cis_FlipScreen`) | separate functions |
 | `ClientShellShared/ProfileMgr.cpp` | Apps (APPS-3: `ProfileName` in the registry), Input (CL-20: bindings), Display (new settings) | each its own settings; APPS-3 did not change the file (`CRegMgr` keeps its calls) |
 | `TRON/TronGameServerShell.cpp` | Online (GS-1, GS-4), Frame rate (EN-45: the update) | separate functions |

@@ -45,6 +45,10 @@ public:
 	// RETAIL: the subroutine screen sets it before Init (0x100800c9)
 	bool			IsHot()			{return m_bHot;}
 	int				GetPoints()		{return m_nPoints;}
+#ifdef TRON20SRC_MODERN
+	// MODERN.md CL-26: a point on the ring, left of the centre
+	LTIntPt			PadPoint()		{return LTIntPt(m_Center.x - (int)((m_fInnerRadius + m_fOuterRadius) * 0.5f), m_Center.y);}
+#endif
 
 private:
 	void			SetBarValue(float fValue);	// RETAIL: 0x100501b0
@@ -98,6 +102,15 @@ public:
 	// RETAIL: read by the subroutine screen (0x1007f96c; the names are ours)
 	bool			IsOverLeft()	{return m_bOverLeft;}
 	bool			IsOverRight()	{return m_bOverRight;}
+#ifdef TRON20SRC_MODERN
+	// MODERN.md CL-26: the controller's points: the bar, and its buttons
+	bool			PadIsInit()		{return m_bInit && m_rcRight.right > m_rcLeft.left;}
+	LTIntPt			PadButton(bool bRight)
+	{
+		LTRect & rc = bRight ? m_rcRight : m_rcLeft;
+		return LTIntPt((rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2);
+	}
+#endif
 
 private:
 	void			SetBarValue(float fValue, bool bFixed);	// RETAIL: 0x100510c0

@@ -26,6 +26,12 @@
 #include "ProfileMgr.h"
 #include "MissionButeMgr.h"
 #include "ClientUtilities.h"
+#ifdef TRON20SRC_MODERN
+#include "cuipolystring.h"	// MODERN.md CL-26: the controller's prompts
+#include "iltfontmanager.h"
+extern ILTFontManager* g_pFontManager;
+extern HWND g_hMainWnd;
+#endif
 
 extern CGameClientShell* g_pGameClientShell;
 
@@ -169,6 +175,12 @@ CScreenSubroutines::CScreenSubroutines()
 	m_bRatingRightHot = false;
 	m_bLibraryCCWHot = false;
 	m_bLibraryCWHot = false;
+#ifdef TRON20SRC_MODERN
+	m_bPadActive = false;	// MODERN.md CL-26
+	m_PadResume = LTIntPt(-1, -1);
+	m_pPadPrompt = LTNULL;
+	m_nPadPromptId = 0;
+#endif
 }
 
 CScreenSubroutines::~CScreenSubroutines()
@@ -185,6 +197,14 @@ void CScreenSubroutines::Term()
 	}
 
 	m_PopupText.Term();
+
+#ifdef TRON20SRC_MODERN
+	if (m_pPadPrompt)	// MODERN.md CL-26
+	{
+		g_pFontManager->DestroyPolyString(m_pPadPrompt);
+		m_pPadPrompt = LTNULL;
+	}
+#endif
 }
 
 // ----------------------------------------------------------------------- //
@@ -495,9 +515,23 @@ void CScreenSubroutines::OnFocus(LTBOOL bFocus)
 		SetSelection(kNoSelection);
 		UpdateData(LTTRUE);
 		g_pCursorMgr->ShowCursorLines(false);	// RETAIL: the interface manager's +0x40
+
+#ifdef TRON20SRC_MODERN
+		// MODERN.md CL-26: the prompts show until the mouse moves
+		m_PadPos = g_pInterfaceMgr->GetCursorPos();
+		m_fPadCursorX = (float)m_PadPos.x;
+		m_fPadCursorY = (float)m_PadPos.y;
+		m_bPadActive = true;
+		for (int nArea = 0; nArea < PAD_AREA_COUNT; nArea++)
+			m_PadAreaPos[nArea] = LTIntPt(-1, -1);
+#endif
 	}
 	else
 	{
+#ifdef TRON20SRC_MODERN
+		// MODERN.md CL-26: the pad's first arrow next time goes back here
+		m_PadResume = m_bPadActive ? m_PadPos : LTIntPt(-1, -1);
+#endif
 		char szCmd[32];
 		sprintf(szCmd, "screenglowenable %d", m_nOldScreenGlow);
 		g_pLTClient->RunConsoleString(szCmd);
@@ -732,6 +766,11 @@ LTBOOL CScreenSubroutines::Render(HSURFACE hDestSurf)
 	m_Optimizer.Update();
 	UpdateIntro();
 
+#ifdef TRON20SRC_MODERN
+	if (m_DuplicateDlg.IsVisible() || m_PopupText.IsVisible())
+		PadRender();	// MODERN.md CL-26
+#endif
+
 	if (m_DuplicateDlg.IsVisible())
 		return bResult;
 
@@ -836,6 +875,10 @@ LTBOOL CScreenSubroutines::Render(HSURFACE hDestSurf)
 
 	if (g_pInterfaceMgr->IsMessageBoxVisible())
 		m_ToolTip.Hide();
+
+#ifdef TRON20SRC_MODERN
+	PadRender();	// MODERN.md CL-26
+#endif
 
 	return bResult;
 }
@@ -2135,3 +2178,569 @@ void CScreenSubroutines::UpdateAnimSound()
 	if (!m_hAnimSound && bAnimating)
 		m_hAnimSound = g_pClientSoundMgr->PlaySoundLocal("animatingsubroutine", SOUNDPRIORITY_MISC_MEDIUM, 0, 100, 1.0f, 0);
 }
+
+#ifdef TRON20SRC_MODERN
+// ----------------------------------------------------------------------- //
+//
+//	MODERN.md CL-26: the controller on the subroutine screen (GitHub
+//	issue #1). Modern build only.
+//
+//	The pad moves the screen's own cursor: from one target to the next
+//	(the system memory's segments, the libraries' sectors and rotate
+//	buttons, the procedurals, the optimizer, the ratings, the upgrade
+//	points, Clear and the tool tips' toggle), or freely with the right
+//	stick. Its buttons are the mouse's clicks at the cursor. So the
+//	screen does what it does for the mouse: the same hot states,
+//	highlights, sounds and tool tips, and the same rules for what can go
+//	where. The mouse takes the cursor back when it moves.
+//
+//	d-pad / left stick	the next target that way (repeats)
+//	right stick			moves the cursor freely
+//	LB / RB				the previous / next area
+//	LT / RT				turn the library under the cursor (the wheel)
+//	A					the left click: pick up, put down, the buttons
+//	Y					the right click: a subroutine from its library
+//						into the system memory, or back; off a
+//						procedural; the carried one back
+//	X					repair / upgrade: the subroutine to the
+//						procedural that takes it (disinfect, port, ...)
+//						or to the optimizer, and back to its place
+//	B					the carried subroutine back; else close
+//	Start, Back			close (as Escape and F1)
+//	On a rating: A or X adds a point, Y removes one.
+//
+// ----------------------------------------------------------------------- //
+
+namespace
+{
+	const float	c_fPadCursorSpeed	= 400.0f;	// the right stick, 640x480 pixels a second
+	const int	c_nPadMoved			= 2;		// the mouse moved: more pixels than this
+	const float	c_fPadCone			= 2.5f;		// a target ahead: across it at most this times along
+	const float	c_fPadAcross		= 2.0f;		// the weight of across in the choice
+}
+
+// clientpad.cpp (ScreenSubroutinesPad.h): the screen, when it is the one
+// up and no message box is over it
+static CScreenSubroutines * SubroutinesPad_Screen()
+{
+	if (!g_pInterfaceMgr || g_pInterfaceMgr->GetGameState() != GS_SCREEN ||
+		g_pInterfaceMgr->IsMessageBoxVisible())
+		return LTNULL;
+
+	CScreenMgr * pMgr = g_pInterfaceMgr->GetScreenMgr();
+	if (!pMgr || pMgr->GetCurrentScreenID() != SCREEN_ID_SUBROUTINES)
+		return LTNULL;
+
+	return (CScreenSubroutines *)pMgr->GetScreenFromID(SCREEN_ID_SUBROUTINES);
+}
+
+bool SubroutinesPad_IsUp()
+{
+	return SubroutinesPad_Screen() != LTNULL;
+}
+
+int SubroutinesPad_Update(int nArrowKey, unsigned long dwActions, float fStickX, float fStickY,
+	float fFrameTime, bool bConnected)
+{
+	CScreenSubroutines * pScreen = SubroutinesPad_Screen();
+	if (!pScreen)
+		return SUBPAD_NOT_UP;
+
+	return pScreen->PadUpdate(nArrowKey, dwActions, fStickX, fStickY, fFrameTime, bConnected);
+}
+
+int CScreenSubroutines::PadUpdate(int nArrowKey, uint32 dwActions, float fStickX, float fStickY,
+	float fFrameTime, bool bConnected)
+{
+	LTIntPt cur = g_pInterfaceMgr->GetCursorPos();
+
+	// the mouse moved the cursor: it is the mouse's again
+	if (abs(cur.x - m_PadPos.x) > c_nPadMoved || abs(cur.y - m_PadPos.y) > c_nPadMoved)
+	{
+		m_bPadActive = false;
+		m_PadPos = cur;
+		m_PadResume = LTIntPt(-1, -1);
+	}
+
+	if (!bConnected)
+	{
+		m_bPadActive = false;
+		return SUBPAD_DONE;
+	}
+
+	bool bStick = (fStickX != 0.0f || fStickY != 0.0f);
+	if (!nArrowKey && !dwActions && !bStick)
+		return SUBPAD_DONE;
+
+	if (!m_bPadActive)
+	{
+		m_bPadActive = true;
+		m_fPadCursorX = (float)m_PadPos.x;
+		m_fPadCursorY = (float)m_PadPos.y;
+	}
+
+	// a popup: a button closes it (Escape, HandleKeyDown)
+	if (m_PopupText.IsVisible())
+		return (dwActions & (SUBPAD_A | SUBPAD_B | SUBPAD_X | SUBPAD_Y |
+			SUBPAD_BACK | SUBPAD_START)) ? SUBPAD_ESCAPE : SUBPAD_DONE;
+
+	if (dwActions & (SUBPAD_START | SUBPAD_BACK))
+		return SUBPAD_ESCAPE;
+
+	if (!m_bDoneIntro)
+		return (dwActions & SUBPAD_B) ? SUBPAD_ESCAPE : SUBPAD_DONE;
+
+	// the first arrow after the screen opens: back to the target the pad
+	// was on when it closed (play moves the cursor meanwhile)
+	if (nArrowKey && m_PadResume.x >= 0)
+	{
+		PadTarget aTargets[PAD_MAX_TARGETS];
+		int nTargets = PadTargets(aTargets);
+		int nTarget = PadNearest(aTargets, nTargets, m_PadResume, -1, (int)(24.0f * g_pInterfaceResMgr->GetYRatio()));
+
+		m_PadResume = LTIntPt(-1, -1);
+		if (nTarget >= 0)
+		{
+			PadMoveTo(aTargets[nTarget].pos);
+			nArrowKey = 0;
+		}
+	}
+	else if (bStick || (dwActions & (SUBPAD_LB | SUBPAD_RB)))
+		m_PadResume = LTIntPt(-1, -1);
+
+	if (bStick)
+	{
+		// faster further out, fine near the centre
+		float fSpeed = c_fPadCursorSpeed * g_pInterfaceResMgr->GetYRatio() * fFrameTime;
+		float fX = m_fPadCursorX + fStickX * (float)fabs(fStickX) * fSpeed;
+		float fY = m_fPadCursorY - fStickY * (float)fabs(fStickY) * fSpeed;
+		float fMaxX = (float)g_pInterfaceResMgr->GetScreenWidth() - 1.0f;
+		float fMaxY = (float)g_pInterfaceResMgr->GetScreenHeight() - 1.0f;
+
+		fX = LTCLAMP(fX, 0.0f, fMaxX);
+		fY = LTCLAMP(fY, 0.0f, fMaxY);
+		if ((int)fX != m_PadPos.x || (int)fY != m_PadPos.y)
+			PadMoveTo(LTIntPt((int)fX, (int)fY));
+		m_fPadCursorX = fX;
+		m_fPadCursorY = fY;
+	}
+
+	if (nArrowKey)
+		PadArrow(nArrowKey);
+
+	if (dwActions & SUBPAD_LB)
+		PadArea(-1);
+	if (dwActions & SUBPAD_RB)
+		PadArea(1);
+
+	// the wheel, on the library under the cursor
+	if (dwActions & SUBPAD_LT)
+		OnWheelUp();
+	if (dwActions & SUBPAD_RT)
+		OnWheelDown();
+
+	if (m_DuplicateDlg.IsVisible())
+	{
+		if (dwActions & SUBPAD_A)
+			PadClick(m_PadPos, false);
+		return SUBPAD_DONE;
+	}
+
+	// a rating's bar: its buttons
+	if (m_pHotRating && !m_bRatingLeftHot && !m_bRatingRightHot &&
+		(dwActions & (SUBPAD_A | SUBPAD_X | SUBPAD_Y)))
+	{
+		LTIntPt back = m_PadPos;
+		PadClick(m_pHotRating->PadButton((dwActions & SUBPAD_Y) == 0), false);
+		PadMoveTo(back);
+		return SUBPAD_DONE;
+	}
+
+	if (dwActions & SUBPAD_A)
+	{
+		PlayerSubroutine * pCarried = m_pCursorSub;
+		PadClick(m_PadPos, false);
+
+		// put into the system memory where it fits (not always under the
+		// cursor): the cursor goes with it
+		if (pCarried && !m_pCursorSub && pCarried->nTempSlot >= 0 &&
+			pCarried->nTempSlot < m_SystemMemoryCtrl.PadNumSegments())
+		{
+			int iFirst, iLast;
+			m_SystemMemoryCtrl.PadGetRange(pCarried->nTempSlot, iFirst, iLast);
+			int nSize = iLast - iFirst;
+			if (iFirst < 0)
+				nSize = 1;
+			else if (nSize <= 0)
+				nSize += m_SystemMemoryCtrl.PadNumSegments();
+			PadMoveTo(m_SystemMemoryCtrl.PadPoint((float)pCarried->nTempSlot + (float)nSize * 0.5f));
+		}
+	}
+	else if (dwActions & SUBPAD_X)
+		PadProcess();
+	else if (dwActions & SUBPAD_Y)
+		PadClick(m_PadPos, true);
+	else if (dwActions & SUBPAD_B)
+	{
+		if (!m_pCursorSub)
+			return SUBPAD_ESCAPE;
+		PadClick(m_PadPos, true);
+	}
+
+	return SUBPAD_DONE;
+}
+
+// The targets the pad can move to now, each with its area.
+int CScreenSubroutines::PadTargets(PadTarget * pTargets)
+{
+	int n = 0;
+	int i, j;
+
+#define PAD_ADD(p, a)	if (n < PAD_MAX_TARGETS) { pTargets[n].pos = (p); pTargets[n].nArea = (a); n++; }
+
+	if (!m_bDoneIntro || m_PopupText.IsVisible())
+		return 0;
+
+	if (m_DuplicateDlg.IsVisible())
+	{
+		PAD_ADD(m_DuplicateDlg.PadKeep(false), PAD_AREA_DIALOG);
+		PAD_ADD(m_DuplicateDlg.PadKeep(true), PAD_AREA_DIALOG);
+		return n;
+	}
+
+	// the system memory: picking up, each subroutine (from its first
+	// segment) and each free segment; carrying, each place for it
+	int nSegs = m_SystemMemoryCtrl.PadNumSegments();
+	int nHigh = m_SystemMemoryCtrl.PadHighlightSegments();
+	for (i = 0; i < nSegs && nHigh != 0; i++)
+	{
+		if (nHigh > 0)
+		{
+			PAD_ADD(m_SystemMemoryCtrl.PadPoint((float)i + (float)nHigh * 0.5f), PAD_AREA_MEMORY);
+			continue;
+		}
+
+		int iFirst, iLast;
+		m_SystemMemoryCtrl.PadGetRange(i, iFirst, iLast);
+		if (iFirst == -1)
+		{
+			PAD_ADD(m_SystemMemoryCtrl.PadPoint((float)i + 0.5f), PAD_AREA_MEMORY);
+		}
+		else if (iFirst == i)
+		{
+			int nSize = iLast - iFirst;
+			if (nSize <= 0)
+				nSize += nSegs;
+			PAD_ADD(m_SystemMemoryCtrl.PadPoint((float)i + (float)nSize * 0.5f), PAD_AREA_MEMORY);
+		}
+	}
+
+	// the libraries: their sectors and their rotate buttons; carrying, only
+	// an open one takes the cursor
+	for (j = 0; j < NUM_LIBRARIES; j++)
+	{
+		if (m_pCursorSub && m_Libraries[j].GetState() != LIBRARY_STATE_OPEN)
+			continue;
+
+		// the sectors first: a new area starts on the first one
+		CArcCtrl * pArc = m_Libraries[j].GetArc();
+		for (i = 0; i < pArc->PadNumSegments(); i++)
+			PAD_ADD(pArc->PadPoint((float)i + 0.5f), PAD_AREA_LIBRARY + j);
+		PAD_ADD(pArc->PadGapPoint(true), PAD_AREA_LIBRARY + j);
+		PAD_ADD(pArc->PadGapPoint(false), PAD_AREA_LIBRARY + j);
+	}
+
+	for (i = 0; i < NUM_PROC_CTRLS; i++)
+	{
+		if (m_ProcCtrl[i].GetProc())
+			PAD_ADD(m_ProcCtrl[i].GetCenter(), PAD_AREA_PROCS);
+	}
+
+	if (m_hOptimizer)
+		PAD_ADD(m_Optimizer.GetCenter(), PAD_AREA_PROCS);
+
+	if (!m_hOptimizer && !IsMultiplayerGame())
+	{
+		for (i = 0; i < NUM_RATINGS; i++)
+		{
+			if (m_RatingBars[i].PadIsInit())
+				PAD_ADD(m_RatingBars[i].GetCenter(), PAD_AREA_RATINGS);
+		}
+
+		if (m_BuildPoints.IsVisible())
+			PAD_ADD(m_BuildPoints.PadPoint(), PAD_AREA_RATINGS);
+	}
+
+	CLTGUICtrl * aButtons[2] = { m_pClear, m_pToolTipToggle };
+	for (i = 0; i < 2; i++)
+	{
+		if (aButtons[i] && aButtons[i]->IsVisible())
+		{
+			LTIntPt pos = aButtons[i]->GetPos();
+			pos.x += aButtons[i]->GetWidth() / 2;
+			pos.y += aButtons[i]->GetHeight() / 2;
+			PAD_ADD(pos, PAD_AREA_BUTTONS);
+		}
+	}
+
+#undef PAD_ADD
+
+	return n;
+}
+
+// The target of the area (any: -1) nearest to pos, no further than
+// nMaxDist (0: any distance), or -1.
+int CScreenSubroutines::PadNearest(PadTarget * pTargets, int nTargets, LTIntPt pos, int nArea, int nMaxDist)
+{
+	int nBest = -1;
+	int nBestDist = 0;
+
+	for (int i = 0; i < nTargets; i++)
+	{
+		if (nArea >= 0 && pTargets[i].nArea != nArea)
+			continue;
+
+		int dx = pTargets[i].pos.x - pos.x;
+		int dy = pTargets[i].pos.y - pos.y;
+		int nDist = dx * dx + dy * dy;
+		if (nMaxDist && nDist > nMaxDist * nMaxDist)
+			continue;
+
+		if (nBest < 0 || nDist < nBestDist)
+		{
+			nBest = i;
+			nBestDist = nDist;
+		}
+	}
+
+	return nBest;
+}
+
+// The cursor to a point: the screen's mouse move, and the system's cursor
+// there too (so the mouse's next move starts from it).
+void CScreenSubroutines::PadMoveTo(LTIntPt pos)
+{
+	m_PadPos = pos;
+	m_fPadCursorX = (float)pos.x;
+	m_fPadCursorY = (float)pos.y;
+
+	g_pInterfaceMgr->OnMouseMove(pos.x, pos.y);
+
+	// on a target: its area's last point (LB / RB come back to it)
+	PadTarget aTargets[PAD_MAX_TARGETS];
+	int nTargets = PadTargets(aTargets);
+	int nTarget = PadNearest(aTargets, nTargets, pos, -1, (int)(8.0f * g_pInterfaceResMgr->GetYRatio()) + 1);
+	if (nTarget >= 0)
+		m_PadAreaPos[aTargets[nTarget].nArea] = aTargets[nTarget].pos;
+
+	if (g_hMainWnd)
+	{
+		POINT pt;
+		pt.x = pos.x;
+		pt.y = pos.y;
+		ClientToScreen(g_hMainWnd, &pt);
+		SetCursorPos(pt.x, pt.y);
+	}
+}
+
+// A mouse click at a point, as the window procedure gives one.
+void CScreenSubroutines::PadClick(LTIntPt pos, bool bRight)
+{
+	PadMoveTo(pos);
+
+	if (bRight)
+	{
+		g_pInterfaceMgr->OnRButtonDown(pos.x, pos.y);
+		g_pInterfaceMgr->OnRButtonUp(pos.x, pos.y);
+	}
+	else
+	{
+		g_pInterfaceMgr->OnLButtonDown(pos.x, pos.y);
+		g_pInterfaceMgr->OnLButtonUp(pos.x, pos.y);
+	}
+}
+
+// The d-pad: the target ahead that way that is nearest, and least to the
+// side.
+void CScreenSubroutines::PadArrow(int nKey)
+{
+	PadTarget aTargets[PAD_MAX_TARGETS];
+	int nTargets = PadTargets(aTargets);
+	float fDirX = 0.0f, fDirY = 0.0f;
+
+	switch (nKey)
+	{
+	case VK_UP:		fDirY = -1.0f;	break;
+	case VK_DOWN:	fDirY = 1.0f;	break;
+	case VK_LEFT:	fDirX = -1.0f;	break;
+	case VK_RIGHT:	fDirX = 1.0f;	break;
+	default:		return;
+	}
+
+	int nBest = -1;
+	float fBest = 0.0f;
+	for (int i = 0; i < nTargets; i++)
+	{
+		float dx = (float)(aTargets[i].pos.x - m_PadPos.x);
+		float dy = (float)(aTargets[i].pos.y - m_PadPos.y);
+		float fAlong = dx * fDirX + dy * fDirY;
+		float fAcross = (float)fabs(dx * fDirY - dy * fDirX);
+
+		if (fAlong < 1.0f || fAcross > fAlong * c_fPadCone)
+			continue;
+
+		float fScore = fAlong + fAcross * c_fPadAcross;
+		if (nBest < 0 || fScore < fBest)
+		{
+			nBest = i;
+			fBest = fScore;
+		}
+	}
+
+	if (nBest < 0)
+		return;
+
+	PadMoveTo(aTargets[nBest].pos);
+	m_PadAreaPos[aTargets[nBest].nArea] = aTargets[nBest].pos;
+}
+
+// The bumpers: the next area that has a target, at its last point.
+void CScreenSubroutines::PadArea(int nStep)
+{
+	PadTarget aTargets[PAD_MAX_TARGETS];
+	int nTargets = PadTargets(aTargets);
+	if (!nTargets)
+		return;
+
+	int nCur = PadNearest(aTargets, nTargets, m_PadPos, -1, (int)(24.0f * g_pInterfaceResMgr->GetYRatio()));
+	int nArea = (nCur >= 0) ? aTargets[nCur].nArea : (nStep > 0 ? PAD_AREA_COUNT - 1 : 0);
+
+	if (nCur >= 0)
+		m_PadAreaPos[nArea] = aTargets[nCur].pos;
+
+	for (int k = 1; k <= PAD_AREA_COUNT; k++)
+	{
+		int nNext = (nArea + nStep * k + PAD_AREA_COUNT * 2) % PAD_AREA_COUNT;
+		int nTarget = -1;
+
+		if (m_PadAreaPos[nNext].x >= 0)
+			nTarget = PadNearest(aTargets, nTargets, m_PadAreaPos[nNext], nNext, 0);
+
+		for (int i = 0; i < nTargets && nTarget < 0; i++)
+		{
+			if (aTargets[i].nArea == nNext)
+				nTarget = i;
+		}
+
+		if (nTarget >= 0)
+		{
+			PadMoveTo(aTargets[nTarget].pos);
+			m_PadAreaPos[nNext] = aTargets[nTarget].pos;
+			return;
+		}
+	}
+}
+
+// X: the subroutine under the cursor (or carried) to the procedural or the
+// optimizer that takes it, as the mouse drags it there.
+void CScreenSubroutines::PadProcess()
+{
+	PlayerSubroutine * pSub = m_pCursorSub ? m_pCursorSub : m_pHotSub;
+	LTIntPt dest;
+
+	if (!pSub || pSub->pProcedural || !PadProcessTarget(pSub, &dest))
+	{
+		PlayCantDropSound();
+		return;
+	}
+
+	LTIntPt back = m_PadPos;
+
+	if (!m_pCursorSub)
+	{
+		PadClick(back, false);
+		if (m_pCursorSub != pSub)
+		{
+			PadMoveTo(back);
+			return;
+		}
+	}
+
+	PadClick(dest, false);
+
+	// not taken: back where it came from
+	if (m_pCursorSub == pSub)
+		PadClick(dest, true);
+
+	PadMoveTo(back);
+}
+
+bool CScreenSubroutines::PadProcessTarget(PlayerSubroutine * pSub, LTIntPt * pPos)
+{
+	for (int i = 0; i < NUM_PROC_CTRLS; i++)
+	{
+		Procedural * pProc = m_ProcCtrl[i].GetProc();
+		if (pProc && !pProc->pSub && g_pSubroutineMgr->CanProcHookSub(pProc, pSub))
+		{
+			*pPos = m_ProcCtrl[i].GetCenter();
+			return true;
+		}
+	}
+
+	if (m_hOptimizer && m_Optimizer.CanAccept(pSub))
+	{
+		*pPos = m_Optimizer.GetCenter();
+		return true;
+	}
+
+	return false;
+}
+
+// The prompts, at the bottom of the page, while the pad has the cursor.
+void CScreenSubroutines::PadRender()
+{
+	if (!m_bPadActive || !m_bDoneIntro)
+		return;
+
+	int nId = IDS_MODERN_PAD_SUBS;
+	if (m_PopupText.IsVisible())
+		nId = IDS_MODERN_PAD_SUBS_POPUP;
+	else if (m_DuplicateDlg.IsVisible())
+		nId = IDS_MODERN_PAD_SUBS_DIALOG;
+	else if (m_pCursorSub)
+		nId = IDS_MODERN_PAD_SUBS_CARRY;
+	else if (m_pHotRating)
+		nId = IDS_MODERN_PAD_SUBS_RATING;
+
+	uint32 nHeight = (uint32)(11.0f * g_pInterfaceResMgr->GetYRatio());
+
+	if (!m_pPadPrompt)
+	{
+		m_pPadPrompt = g_pFontManager->CreatePolyString(g_pInterfaceResMgr->GetFont(0), LoadTempWString(nId));
+		if (!m_pPadPrompt)
+			return;
+		m_pPadPrompt->SetColor(0xff5aafff);
+		m_pPadPrompt->SetCharScreenHeight(nHeight);
+		m_nPadPromptId = nId;
+	}
+	else if (nId != m_nPadPromptId || m_pPadPrompt->GetCharScreenHeight() != nHeight)
+	{
+		m_pPadPrompt->SetText(LoadTempWString(nId));
+		m_pPadPrompt->SetCharScreenHeight(nHeight);
+		m_nPadPromptId = nId;
+	}
+
+	int nX = (int)(g_pInterfaceResMgr->PageX(320.0f) - (float)m_pPadPrompt->GetWidth() * 0.5f);
+	int nY = (int)(g_pInterfaceResMgr->PageY(474.0f) - (float)nHeight);
+	m_pPadPrompt->SetPosition(nX, nY);
+
+	g_pDrawPrim->SetTransformType(DRAWPRIM_TRANSFORM_SCREEN);
+	g_pDrawPrim->SetZBufferMode(DRAWPRIM_NOZ);
+	g_pDrawPrim->SetClipMode(DRAWPRIM_NOCLIP);
+	g_pDrawPrim->SetFillMode(DRAWPRIM_FILL);
+	g_pDrawPrim->SetColorOp(DRAWPRIM_MODULATE);
+	g_pDrawPrim->SetAlphaTestMode(DRAWPRIM_NOALPHATEST);
+	g_pDrawPrim->SetAlphaBlendMode(DRAWPRIM_BLEND_MOD_SRCALPHA);
+	m_pPadPrompt->Render();
+}
+#endif
