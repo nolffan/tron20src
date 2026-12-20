@@ -199,7 +199,7 @@ bool CProjectileBall::TronUnknownVirtual33(ProjectilePendingTouch *pTouch)
 	SurfaceType eSurface = GetSurfaceType(pTouch->collInfo);
 	if (eSurface != ST_SKY && eSurface != ST_INVISIBLE && !m_bStuck &&
 		g_pLTServer->GetTime() - m_fStartTime < m_fProximityThreshold &&
-		!IsCharacter(pTouch->hObject) && !IsAlarm(pTouch->hObject) &&
+		!IsCharacter(pTouch->hObject) && !IsCharacterHitBox(pTouch->hObject) &&
 		fabs(pTouch->iInfo.m_Plane.m_Normal.y) < 0.1)
 	{
 		StickTo(pTouch);
