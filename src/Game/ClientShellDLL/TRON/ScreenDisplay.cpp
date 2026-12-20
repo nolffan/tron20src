@@ -488,7 +488,7 @@ void CScreenDisplay::ModernReadOptions()
 	if (m_nModernFov < kModernFovMin) m_nModernFov = kModernFovMin;
 	if (m_nModernFov > kModernFovMax) m_nModernFov = kModernFovMax;
 
-	m_bModernCine43 = (GetConsoleInt("Cinematics43",0) != 0);
+	m_bModernCine43 = (GetConsoleInt("RestrictCinematicsTo4x3",GetConsoleInt("Cinematics43",0)) != 0);
 
 	ModernUpdateResolutionCtrl();
 }
@@ -529,7 +529,7 @@ bool CScreenDisplay::ModernApplyOptions()
 	WriteConsoleFloat("FovX",fFovX);
 	WriteConsoleFloat("FovY",fFovY);
 
-	WriteConsoleInt("Cinematics43",m_bModernCine43 ? 1 : 0);
+	WriteConsoleInt("RestrictCinematicsTo4x3",m_bModernCine43 ? 1 : 0);
 
 	return bRestart;
 }

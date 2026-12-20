@@ -106,7 +106,7 @@ private:
 	uint8							m_nModernWindowMode;	// 0 full screen, 1 window, 2 borderless
 	uint8							m_nModernAntiAlias;		// 0 off, 1 2x, 2 4x, 3 8x
 	int								m_nModernFov;			// FovX, degrees
-	LTBOOL							m_bModernCine43;		// Cinematics43
+	LTBOOL							m_bModernCine43;		// RestrictCinematicsTo4x3
 	CLTGUICycleCtrl					*m_pModernWindowCtrl;
 #endif
 

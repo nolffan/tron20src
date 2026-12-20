@@ -224,7 +224,7 @@ more detail.
 | `WindowMode` | 0 | With `Windowed 1`: 1 a window with a frame, 2 a borderless window over the desktop at the desktop's resolution. |
 | `AntiAliasFSOverSample` | 0 | The antialiasing samples: 0, 2, 4, 8. Options > Display > "Antialiasing". |
 | `Anisotropic` | 0 | The anisotropic filtering: 0 (off), 2, 4, 8, 16. Options > Performance. |
-| `Cinematics43` | 0 | 1: on a screen wider than 4:3, black sides during cut-scenes. |
+| `RestrictCinematicsTo4x3` | 0 | 1: on a screen wider than 4:3, black sides during cut-scenes. The old name, `Cinematics43`, is read when this variable is not set. |
 | `ScreenGlowAspect` | 1 | The shape of the screen glow on a wide screen: 1 as on a 4:3 screen; 0 as retail (stretched); 2 as 1 with a square texture. |
 | `MusicPlayer` | 0 | 0 DirectMusic, and the modern music player when DirectMusic does not start (Wine, Proton); 1 always the modern player; 2 only DirectMusic. |
 | `MasterDomain` | `openspy.net` | The domain of the master server and the Internet server list. |

@@ -5120,11 +5120,12 @@ void CInterfaceMgr::UpdateLetterBox()
 	g_pDrawPrim->DrawPrim(m_LetterBox, 2);
 
 #ifdef TRON20SRC_MODERN
-	// MODERN.md CL-32: with Cinematics43 a cinematic on a screen wider than
-	// 4:3 shows only the centred 4:3 area, as it was framed (EN-30 widens
-	// the view): the sides are covered while the letterbox is up, fading
-	// with it
-	if (GetConsoleInt("Cinematics43",0) && dwHeight)
+	// MODERN.md CL-32: with RestrictCinematicsTo4x3 (nolfsrc's name; an
+	// older config's Cinematics43 when it is not set) a cinematic on a
+	// screen wider than 4:3 shows only the centred 4:3 area, as it was
+	// framed (EN-30 widens the view): the sides are covered while the
+	// letterbox is up, fading with it
+	if (GetConsoleInt("RestrictCinematicsTo4x3",GetConsoleInt("Cinematics43",0)) && dwHeight)
 	{
 		float fSide = ((float)dwWidth - (float)dwHeight * 4.0f / 3.0f) * 0.5f;
 		if (fSide >= 1.0f)

@@ -94,7 +94,7 @@ lists its commands, these variables, the cheat codes and the command line.
 | `AntiAliasFSOverSample` | int | 0 | existing: the samples of antialiasing (0, 2, 4, 8); the Display screen's "Antialiasing"; kept in `display.cfg` | CL-34 |
 | `Anisotropic` | int | 0 | existing: now the degree of anisotropic filtering (0 off, 2, 4, 8, 16), held to what the card can do; the Performance screen's "Anisotropic filtering" | EN-34, CL-34 |
 | `FovX`, `FovY` | float | 90, 78 | existing: the field of view in play, degrees, for a 4:3 screen (the engine widens it for the screen's shape, EN-30); the Display screen's "Field of view" sets `FovX` (60 to 120) and `FovY` with retail's shape of view | CL-33 |
-| `Cinematics43` | int | 0 | 1: on a screen wider than 4:3, the sides beyond the centred 4:3 area are black while the cinematic letterbox is up; the Display screen's "4:3 cinematics" | CL-32 |
+| `RestrictCinematicsTo4x3` | int | 0 | 1: on a screen wider than 4:3, the sides beyond the centred 4:3 area are black while the cinematic letterbox is up; the Display screen's "4:3 cinematics". Before 2026-12-20 the name was `Cinematics43`: the game reads an old config's `Cinematics43` when `RestrictCinematicsTo4x3` is not set | CL-32 |
 | `ScreenGlowAspect` | int | 1 | the screen glow's halos at the shape that they have on a 4:3 screen, at every shape of screen; 0: retail's glow (stretched across on a wider screen); 2: as 1, but always with the square texture (the way for a card that can make only textures of a power of two wide) | CL-36 |
 | `RawMouse` | int | 1 (no variable) | 0: the system mouse from DirectInput (EN-23), not from raw input | EN-24 |
 | `JoystickDisable` | int | 0 | existing (the launcher's "Disable Joysticks" sets it through `DisableJoystick 1`); now also disables the controller, `##gamepad`, and the client's own reading of the pad | EN-21, CL-20 |
@@ -1325,8 +1325,8 @@ ClientResShared.h`, `ClientRes/TRON/ClientRes.rc`); the launcher's
   `DisplayMgr.cpp/.h` `GetDisplaySettingsString`).
 * **CL-32: 4:3 cinematics.** With EN-30 a cinematic on a wide screen
   shows more at the sides than it was framed for. "4:3 cinematics"
-  (`Cinematics43`, off by default) covers the sides beyond the centred 4:3
-  area while the letterbox is up, fading with it
+  (`RestrictCinematicsTo4x3`, nolfsrc's name; off by default) covers the
+  sides beyond the centred 4:3 area while the letterbox is up, fading with it
   (`InterfaceMgr.cpp` `UpdateLetterBox`). The Bink movies (the logos at
   the start) already keep their own shape, centred (`binkvideomgrimpl.cpp`
   fits them to the screen), so they need no change; X-1 keeps that
