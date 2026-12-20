@@ -462,15 +462,15 @@ rem registers the game as the original setup and Update 2 did, with
 rem tron20src.rez in the place of the update's archives (the registry
 rem values the retail launcher reads). The modern build needs no registry.
 setlocal
-set "TRON20_SELF=%~f0"
-set "TRON20_PS1=%TEMP%\tron20-install-%RANDOM%%RANDOM%.ps1"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:TRON20_SELF); $m='#'+'__TRON20_PS__'; $a=$t.IndexOf($m); $b=$t.IndexOf($m,$a+1); [IO.File]::WriteAllText($env:TRON20_PS1,$t.Substring($a,$b-$a))"
+set "TRON20SRC_SELF=%~f0"
+set "TRON20SRC_PS1=%TEMP%\tron20-install-%RANDOM%%RANDOM%.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:TRON20SRC_SELF); $m='#'+'__TRON20_PS__'; $a=$t.IndexOf($m); $b=$t.IndexOf($m,$a+1); [IO.File]::WriteAllText($env:TRON20SRC_PS1,$t.Substring($a,$b-$a))"
 if errorlevel 1 goto failed
-powershell -NoProfile -ExecutionPolicy Bypass -File "%TRON20_PS1%" "%~f0" %*
-set "TRON20_RC=%errorlevel%"
-del "%TRON20_PS1%" 2>nul
+powershell -NoProfile -ExecutionPolicy Bypass -File "%TRON20SRC_PS1%" "%~f0" %*
+set "TRON20SRC_RC=%errorlevel%"
+del "%TRON20SRC_PS1%" 2>nul
 pause
-exit /b %TRON20_RC%
+exit /b %TRON20SRC_RC%
 :failed
 echo Could not start PowerShell.
 pause
