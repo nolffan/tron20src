@@ -26,18 +26,18 @@ those functions make up.
 
 | Binary | | Byte-identical functions | Byte-identical code | | Unwritten | Unplaced |
 |---|---|--:|--:|---|--:|--:|
-| `Lithtech.exe` | the engine | 6,492 / 7,336 | 1,317,374 / 1,375,755 bytes | `███████████████████░` 95.7% | 25 | 32 |
-| `server.dll` | the engine's server | 3,092 / 3,539 | 311,929 / 319,618 bytes | `███████████████████░` 97.5% | 11 | 2 |
+| `Lithtech.exe` | the engine | 6,585 / 7,331 | 1,323,962 / 1,375,772 bytes | `███████████████████░` 96.2% | 8 | 34 |
+| `server.dll` | the engine's server | 3,213 / 3,540 | 314,484 / 319,661 bytes | `███████████████████░` 98.3% | 1 | 2 |
 | `SndDrv.dll` | the sound driver | 232 / 266 | 38,444 / 38,926 bytes | `███████████████████░` 98.7% | 0 | 0 |
-| `Tron.exe` | the launcher | 301 / 348 | 44,197 / 45,159 bytes | `███████████████████░` 97.8% | 1 | 0 |
-| `TRONSrv.exe` | the dedicated server | 507 / 566 | 77,893 / 82,504 bytes | `██████████████████░░` 94.4% | 3 | 0 |
-| `CShell.dll` | the game: client | 7,577 / 9,260 | 1,472,448 / 1,825,216 bytes | `████████████████░░░░` 80.6% | 114 | 18 |
-| `Object.lto` | the game: server objects | 13,040 / 15,133 | 2,085,637 / 2,455,967 bytes | `████████████████░░░░` 84.9% | 105 | 2 |
-| `ClientFx.fxd` | the game: client effects | 449 / 550 | 115,200 / 135,150 bytes | `█████████████████░░░` 85.2% | 1 | 0 |
+| `Tron.exe` | the launcher | 314 / 348 | 44,764 / 45,159 bytes | `███████████████████░` 99.1% | 0 | 0 |
+| `TRONSrv.exe` | the dedicated server | 515 / 566 | 78,254 / 82,504 bytes | `██████████████████░░` 94.8% | 0 | 0 |
+| `CShell.dll` | the game: client | 7,839 / 9,247 | 1,492,336 / 1,825,647 bytes | `████████████████░░░░` 81.7% | 28 | 18 |
+| `Object.lto` | the game: server objects | 13,342 / 15,127 | 2,105,564 / 2,455,967 bytes | `█████████████████░░░` 85.7% | 32 | 7 |
+| `ClientFx.fxd` | the game: client effects | 462 / 550 | 115,430 / 135,150 bytes | `█████████████████░░░` 85.4% | 1 | 0 |
 | `ltmsg.dll` | the engine's messages, not in the total | 5 / 5 resources | 2,054 / 2,054 bytes | `████████████████████` 100.0% | 0 | -- |
 | `CRes.dll` | the game's client resources, not in the total | 463 / 463 resources | 561,414 / 561,414 bytes | `████████████████████` 100.0% | 0 | -- |
 | `SRes.dll` | the game's server resources, not in the total | no resources | -- | -- | -- | -- |
-| **All** | | **31,690 / 36,998** | **5,463,122 / 6,278,295 bytes** | `█████████████████░░░` **87.0%** | **260** | **54** |
+| **All** | | **32,502 / 36,975** | **5,513,238 / 6,278,786 bytes** | `█████████████████░░░` **87.8%** | **70** | **61** |
 <!-- progress:end -->
 
 Every function in that table is recorded in `identical.txt`, and `make

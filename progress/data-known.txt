@@ -62,16 +62,7 @@ CShell.dll	retail	BriefingId
 CShell.dll	retail	Bute Truncation: %s::%s - %s
 CShell.dll	retail	Image
 CShell.dll	retail	LINEAR DAMAGE: %.2f
-CShell.dll	retail	LightCyclePurple_1
-CShell.dll	retail	LightCyclePurple_2
-CShell.dll	retail	LightCyclePurple_3
 CShell.dll	retail	SLOW ON DAMAGE: %.2f
-CShell.dll	retail	SuperCycle_Green_1
-CShell.dll	retail	SuperCycle_Green_2
-CShell.dll	retail	SuperCycle_Green_3
-CShell.dll	retail	SuperCycle_Purple_1
-CShell.dll	retail	SuperCycle_Purple_2
-CShell.dll	retail	SuperCycle_Purple_3
 CShell.dll	retail	_pickup
 CShell.dll	retail	_remove
 CShell.dll	retail	_touch
