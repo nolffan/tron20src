@@ -1,9 +1,9 @@
 # Which compiler built what
 
 Every retail PE carries a Rich header, the linker's inventory of the tool
-builds that produced its objects (`python3 tools/richhdr.py <image>`). For
+builds that produced its objects (`python3 ext/tools/richhdr.py <image>`). For
 Tron 2.0 v1.030 it is the same story in every binary: **Visual C++ 6.0 with
-its first compiler and linker, 12.00.8168** (`toolchains/msvc-6.00-8168`) --
+its first compiler and linker, 12.00.8168** (`ext/toolchains/msvc-6.00-8168`) --
 not NOLF2's SP5 back end (8966), and not Contract J.A.C.K.'s Visual C++ .NET
 2003, though both games came out of the same tree within months of Tron.
 Where a revision or flag set has been *proven* by byte-matching, this file
@@ -50,7 +50,7 @@ scored.
   statically, as NOLF2's engine linked the DirectX 8.1 SDK's `d3dx8.lib`.
   Which SDK release is to be found (the 1.010 engine of July 2003 already
   imports `d3d9.dll`, so 9.0 or 9.0a, unless the update's engine moved to
-  9.0b); none is in `toolchains/` yet. The 0x5f/2067 C objects are to be
+  9.0b); none is in `ext/toolchains/` yet. The 0x5f/2067 C objects are to be
   identified with it.
 * NOLF2's codegen lore (nolf2src's `guides/`) is SP5's; nolfsrc's is
   closer, since NOLF's engine and `ltmsg.dll` are 8168/8447. Neither carries

@@ -1,7 +1,7 @@
 """What the scoreboard scores: Tron 2.0's binaries, and where each one's own
 code, and ours, is.
 
-tools/progress.py and tools/ratchet.py read this file and nothing else
+ext/tools/progress.py and ext/tools/ratchet.py read this file and nothing else
 about the project, so they know no binary by name: a binary is added here,
 not in the tools. Plain data, with the evidence for every address beside
 it (the CSVs in this directory are the rest of the evidence).
@@ -36,7 +36,7 @@ TARGETS, one dict per shipped binary, in the README's order:
              status `encrypted`, listed, not counted -- nothing can be
              compared there
   unreadable a regex on our `module:symbol` names: functions of ours whose
-             shipped counterparts lie in `encrypted` (tools/progress.py):
+             shipped counterparts lie in `encrypted` (ext/tools/progress.py):
              listed as `encrypted`, neither placed nor unplaced
   third_party  link inputs of ours (file names) that build `middleware`:
              left out of our side, so they neither match nor count as
@@ -46,10 +46,10 @@ TARGETS, one dict per shipped binary, in the README's order:
   cited_src  the source trees whose comments cite it (default CITED_SRC):
              per target, because the DLLs share the 0x10000000 range
   purecall   the shipped address of the CRT's `_purecall` (every abstract
-             vtable's filler), where tools/vtabcheck.py cannot find its
+             vtable's filler), where ext/tools/vtabcheck.py cannot find its
              `jmp [IAT]` thunk itself
 
-The reconstruction tools (tools/tgt.py) read the same entries: a tool is
+The reconstruction tools (ext/tools/tgt.py) read the same entries: a tool is
 given a target by label or stem (`Lithtech`, `server`), and its image,
 build, link inputs and regions come from here.
 
@@ -57,9 +57,9 @@ Optional per target, for what NOLF's scoreboard needs and this one does
 not yet: icl (Intel C/C++ padding and /Qip names), linked_oracle (compare
 relocation-free functions against our linked image too), lib_range,
 lib_block, own_names / own_symbols (names that say a function's shipped
-address) -- see tools/progress.py.
+address) -- see ext/tools/progress.py.
 
-How the ranges were found: `tools/libscan.py <image> <lib>...` puts each
+How the ranges were found: `ext/tools/libscan.py <image> <lib>...` puts each
 library's functions in the image (here msvc-6.00-8168's msvcrt.lib,
 msvcprt.lib, msvcirt.lib, libcmt.lib and libcpmt.lib, and MFC's
 mfcs42.lib). The image's own code ends where the runtime's first member
@@ -148,11 +148,11 @@ TARGETS = [
                     r"|^Lib_UI\(cuilist_impl\.obj\):\?\?0\?\$basic_string@G"
                     r"V\?\$char_traits@G@_STL@@V\?\$allocator@G@2@@_STL@@QAE@XZ$",
          # every redirected call site's import, from the unprotected
-         # developer build of 2003-08-05 (tools/demoimports.py, profile
+         # developer build of 2003-08-05 (ext/tools/demoimports.py, profile
          # tron2): scored as if put back on its IAT slot
          iat_calls="progress/engine/Lithtech-iat-calls.csv",
          # D3DX, statically linked from the DirectX 9.0 SDK's d3dx9.lib
-         # (toolchains/dxsdk-9.0; the Rich header's 110 C++ and 3 C objects
+         # (ext/toolchains/dxsdk-9.0; the Rich header's 110 C++ and 3 C objects
          # of cl 13.00.9178, 6 of masm 6.14.8444, and 9 C objects of cl
          # 13.10 build 2067; the engine imports d3d9.dll). libscan.py
          # (on demoimports.py's readable image) places it in two blocks:

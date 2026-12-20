@@ -12,7 +12,7 @@ what it is good for:
 | Source | What it is | For |
 |---|---|---|
 | NOLF2's source release (`../nolf2src/src/Game`, 1.3, 2002) | Monolith's TO2 game tree: ClientShellDLL, ObjectDLL, ClientFxDLL, ClientRes, ServerRes, Launcher, ServerApp, the libraries, VC6 projects | the shared game code, the launcher and the dedicated server as of 2002. Tron 2.0 was built from its own copy of the tree: `Object.lto` names `C:\proj\Tron\Source\Game\ObjectDLL\ObjectShared\Attachments.cpp` |
-| Build 69's game code (`rez/installed/devtools/jupiter-b69/Game`, `rez`'s `jupiter-b69`; also GitHub `jsj2008/lithtech`) | the TO2 and Tron 2.0 game code as merged into the 2006 Jupiter tree: `{ClientShellDLL,ObjectDLL,ClientRes,ServerRes,Launcher,Shared}/TRON` (108 files in ClientShellDLL/TRON alone: the disc weapons, the HUD, the ratings, the permissions, `TronMissionButeMgr`, `TronVersionMgr`), with VC6 `.dsp` projects | Tron's own game code. Not the shipped code (the shared code and the interfaces around it are 2006's), but the nearest thing to it: the starting point for Tron's part of CShell, Object, CRes, SRes and the launcher |
+| Build 69's game code (`../rez/installed/devtools/jupiter-b69/Game`, the rez repository's `jupiter-b69`; also GitHub `jsj2008/lithtech`) | the TO2 and Tron 2.0 game code as merged into the 2006 Jupiter tree: `{ClientShellDLL,ObjectDLL,ClientRes,ServerRes,Launcher,Shared}/TRON` (108 files in ClientShellDLL/TRON alone: the disc weapons, the HUD, the ratings, the permissions, `TronMissionButeMgr`, `TronVersionMgr`), with VC6 `.dsp` projects | Tron's own game code. Not the shipped code (the shared code and the interfaces around it are 2006's), but the nearest thing to it: the starting point for Tron's part of CShell, Object, CRes, SRes and the launcher |
 | nolf2src's reconstructions (`../nolf2src/src/Engine`) | NOLF2's engine (Jupiter, back-ported from the 2006 tree to 2002, D3D8), SndDrv.dll, ltmsg.dll, all VC6 | the engine's 2002 baseline, with VC6; SndDrv.dll and ltmsg.dll, which Tron's likely differ from mostly by compiler revision |
 | The LithTech Jupiter tree (`../fear/Dev/Source/runtime`, and `jupiter-b69/Engine/runtime`) | Jupiter as Touchdown distributed it in 2006 ("Build 69"), D3D9 | the engine: Tron's (2003, and the first of these games to import `d3d9.dll`) lies between NOLF2's and this one; its D3D9 renderer is the nearer base here than nolf2src's D3D8 back-port |
 | cjacksrc (`../cjacksrc`) | Contract J.A.C.K. (October 2003), reconstructed from the same sources, with VC .NET 2003 | the shared game code's 2003 state, and its engine, a month from Tron's update. Different compiler: its source carries over, its codegen lore does not |
@@ -348,7 +348,7 @@ these forms. Each one is a test result. Use them as tests, not as rules.
   engine's projects only. Its `d3d9.h` must give D3D_SDK_VERSION as
   retail passes it.
 - **SecuROM:** `ext/tools/demoimports.py` profile `tron2`, keyed by the
-  unprotected developer build (`rez/installed/devtools/tron2-devbuild`):
+  unprotected developer build (`../rez/installed/devtools/tron2-devbuild`):
   1,463 redirected calls (1,372 through 24 `.khpb` slots, 91 through
   three `.ifkui` dispatchers), 1,336 paired exactly, 89 by context, 38
   weakly (`progress/engine/Lithtech-iat-calls.csv`, the target's

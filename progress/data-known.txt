@@ -1,4 +1,4 @@
-## The text differences from the retail images that are known: tools/datacheck.py.
+## The text differences from the retail images that are known: ext/tools/datacheck.py.
 ## <image><TAB><retail|ours><TAB><string>; `# ...` is the reason for the entries after it.
 
 # UNREVIEWED, recorded at Object.lto's first build (2026-11-02): NOLF2 1.3's shared server code with Build 69's May 2002 Tron files, ported. What differs from retail is mostly where Tron's shared code is not NOLF2's (docs/PLAN.md, package 4), still to be sorted out.

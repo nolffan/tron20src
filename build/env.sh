@@ -45,12 +45,12 @@ fi
 # project (as their layout.py works it out), and the other submodules of
 # ext/ (the compilers) links to this checkout's. The retail game is the
 # checkout's: tron20src_release_tree gives the tree TRON20SRC_RETAIL. A tree
-# made before the submodules moved to ext/ had tools/, toolchains and rez at
-# its top: those go first.
+# made before the submodules moved to ext/ had tools/ and toolchains at its
+# top: those go first.
 tron20src_tree_layout() {
     local tree="$1" d n
     rm -rf "$tree/tools"
-    rm -f "$tree/toolchains" "$tree/rez"
+    rm -f "$tree/toolchains"
     mkdir -p "$tree/ext"
     rm -rf "$tree/build" "$tree/assets" "$tree/ext/tools"
     tar -C "$REPO" -cf - --exclude='__pycache__' --exclude=.git --exclude=assets/rez --exclude=assets/game \
