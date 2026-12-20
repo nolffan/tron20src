@@ -45,9 +45,6 @@ have Tron 2.0 `EN-` ids here, as the table "Inherited engine items" shows.
 * **No SecuROM, no disc check.** The engine built here has no SecuROM. The
   modern build removes the game's own disc check (APPS-3) and CD-key
   check (GS-4).
-* **One owner for each file.** The Phase 1 work (below) is divided by
-  files, so that each agent changes its own files. Where two items must
-  change the same file, the table of overlaps says who changes what.
 
 ## The builds
 
@@ -113,6 +110,7 @@ lists its commands, these variables, the cheat codes and the command line.
 | `ConsoleFontSize` | int | 0 | the console's letter height in pixels (10 to 96); 0: the whole multiple of the font's height (12) nearest to a 45th of the screen's height | EN-70 |
 | `ConsoleLeft`, `ConsoleTop`, `ConsoleRight`, `ConsoleBottom` | int | -1, -1, -1, -2 | existing: the console's rectangle (a negative value -n: the edge at a nth of the screen from the edge; -1 the edge of the screen); by default the top half of the screen | EN-70 |
 | `MusicPlayer` | int | 0 | the music: 0 DirectMusic, and the modern music player when DirectMusic does not start (Wine, Proton); 1 always the modern music player; 2 only DirectMusic (as retail). Read when the music starts (each level) | X-3 |
+| `MasterDomain` | string | (empty = `openspy.net`) | the domain of the master server and the server list: `tron20.master.<domain>`, `tron20.ms<n>.<domain>`; an IPv4 address is the host of both. Read from the client's console, `+MasterDomain` on a command line (`TRONSrv.exe` too), `autoexec.cfg`, or the environment variable `TRON20SRC_MASTERDOMAIN` | GS-1, GS-2 |
 
 ## Done
 
@@ -510,6 +508,21 @@ lists its commands, these variables, the cheat codes and the command line.
   archive (`build/pubcheck.py` accepts the `ours` row; `docs/
   LICENSE_NOTES.md`). On Windows they are the DirectMusic that Windows
   has.
+
+What Tron 2.0 loads that is not ours (`LoadLibrary`, the imports and the
+DLL names in every retail binary):
+
+| Retail | Loaded by | Modern |
+|---|---|---|
+| `binkw32.dll` (RAD Game Tools), the movies | `kernel/src/sys/win/binkvideomgrimpl.cpp` (`LoadLibrary("Binkw32.dll")`) | ours, X-1 (done) |
+| `MSS32.DLL`, Miles (RAD Game Tools) | only RAD's `binkw32.dll` names it (with `DSOUND.DLL`, for its sound outputs); no binary of the game imports or loads it, and the game does not ship it | gone with X-1: our player plays through `waveOut` |
+| `L3CODECA.ACM`, the MP3 codec of the system | `src/Engine/snddrv/s_dx8.cpp` (`SelectHardCodedMP3Codec`, then the ACM drivers of the system) | ours, in `SndDrv.dll`, X-2 (done) |
+| `IMAADP32.ACM` (IMA ADPCM, a part of Windows and of Wine) | `s_dx8.cpp`; `Startup` fails without an ADPCM driver, though no file of the game is IMA ADPCM | kept: a part of the system |
+| Microsoft's DirectMusic (`dmime`, `dmusic`, `dmsynth`, `dswave`, ...), the music | the engine (`ltdirectmusic_impl.cpp`, `CoCreateInstance`); a part of Windows | Microsoft's, in the game directory; under Wine and Proton our own music player in the engine (X-3, done) |
+| `cdaudio.dll` (Monolith's CD music driver) | the engine (`CClientMgr::AppInitMusic`), only if the game asks; Tron 2.0 does not ship it | nothing to do |
+| `MFC42.DLL`, `MFC42U.DLL`, `MSVCP60.DLL`, `Msvcrt.dll`, `MSVCIRT.dll`; D3DX9 (linked statically) | | kept: Microsoft's runtime |
+| SecuROM's DLL names in the retail `Lithtech.exe` (`CmdLineExt*.dll`, `SIntf*.dll`, `PID*.DLL`, ...) | the copy protection | not in our engine |
+| the GameSpy SDK | compiled from our source (`src/Game/Libs/GameSpy`) | GS- items |
 
 ### Retail-bug fixes, game DLLs
 
@@ -1930,8 +1943,8 @@ heartbeat to OpenSpy: no public server was hosted.
 
 * **GS-1: the master server.** A server that is not LAN only reports to
   `tron20.master.<domain>` (UDP 27900), and `<domain>` is `openspy.net`
-  by default (`MasterDomain`, below). `qr2_init_socket` makes the host
-  name with `gsiMakeHostName` (`Libs/GameSpy/GameSpySDK/qr2/qr2.c`).
+  by default (`MasterDomain`, "Console variables").
+  `qr2_init_socket` makes the host name with `gsiMakeHostName` (`Libs/GameSpy/GameSpySDK/qr2/qr2.c`).
   `gsiGetDomainName` and `gsiMakeHostName` are in `Libs/GameSpy/
   nonport.c` and `nonport.h` (the two copies of `nonport.h` are the
   same). Each binary finds the domain in this sequence: the environment
@@ -1991,74 +2004,3 @@ works. Not tested: that the engine keeps `MasterDomain` in
 `autoexec.cfg` when the game exits (the tests stop the clients), and a
 game over OpenSpy itself (that needs a public server). `build/gamespy.py list
 <host>` is a read-only browser (for example, against OpenSpy).
-
-### Console variables
-
-| Variable | Type | Default | What | Items |
-|---|---|---|---|---|
-| `MasterDomain` | string | (empty = `openspy.net`) | the domain of the master server and the server list: `tron20.master.<domain>`, `tron20.ms<n>.<domain>`; an IPv4 address is the host of both. Read from the client's console, `+MasterDomain` on a command line (`TRONSrv.exe` too), `autoexec.cfg`, or the environment variable `TRON20SRC_MASTERDOMAIN` | GS-1, GS-2 |
-
-## Planned (Phase 1)
-
-Six agents do Phase 1, each with its own files. Each item lists the files
-and functions that it will most likely change (from a search of the code).
-Engine paths are under `src/Engine/runtime/`, game paths under
-`src/Game/`.
-
-### Apps
-
-APPS-2 and APPS-3 are done (above).
-
-### Display
-
-CL-30 to CL-36 are done (above).
-
-### Frame rate
-
-Done: EN-44 and EN-45 (under "Done", "Frame rate").
-
-### Input
-
-Done: EN-24, CL-20 to CL-26 (under "Done", "Input").
-
-### Middleware
-
-What Tron 2.0 loads that is not ours (`LoadLibrary`, the imports and the
-DLL names in every retail binary):
-
-| Retail | Loaded by | Modern |
-|---|---|---|
-| `binkw32.dll` (RAD Game Tools), the movies | `kernel/src/sys/win/binkvideomgrimpl.cpp` (`LoadLibrary("Binkw32.dll")`) | ours, X-1 (done) |
-| `MSS32.DLL`, Miles (RAD Game Tools) | only RAD's `binkw32.dll` names it (with `DSOUND.DLL`, for its sound outputs); no binary of the game imports or loads it, and the game does not ship it | gone with X-1: our player plays through `waveOut` |
-| `L3CODECA.ACM`, the MP3 codec of the system | `src/Engine/snddrv/s_dx8.cpp` (`SelectHardCodedMP3Codec`, then the ACM drivers of the system) | ours, in `SndDrv.dll`, X-2 (done) |
-| `IMAADP32.ACM` (IMA ADPCM, a part of Windows and of Wine) | `s_dx8.cpp`; `Startup` fails without an ADPCM driver, though no file of the game is IMA ADPCM | kept: a part of the system |
-| Microsoft's DirectMusic (`dmime`, `dmusic`, `dmsynth`, `dswave`, ...), the music | the engine (`ltdirectmusic_impl.cpp`, `CoCreateInstance`); a part of Windows | Microsoft's, in the game directory; under Wine and Proton our own music player in the engine (X-3, done) |
-| `cdaudio.dll` (Monolith's CD music driver) | the engine (`CClientMgr::AppInitMusic`), only if the game asks; Tron 2.0 does not ship it | nothing to do |
-| `MFC42.DLL`, `MFC42U.DLL`, `MSVCP60.DLL`, `Msvcrt.dll`, `MSVCIRT.dll`; D3DX9 (linked statically) | | kept: Microsoft's runtime |
-| SecuROM's DLL names in the retail `Lithtech.exe` (`CmdLineExt*.dll`, `SIntf*.dll`, `PID*.DLL`, ...) | the copy protection | not in our engine |
-| the GameSpy SDK | compiled from our source (`src/Game/Libs/GameSpy`) | GS- items |
-
-* X-3 is done (above, under "Done", "Middleware").
-
-### Overlaps
-
-| File | Agents | Who changes what |
-|---|---|---|
-| `render_a/.../d3d_device.cpp` `SetPresentationParams` | Display (EN-33, CL-34: multisampling, the flags), Frame rate (EN-43, EN-62: the presentation interval) | Display first; Frame rate changes only the interval lines |
-| `client/src/clientmgr.cpp` | Display (EN-30, CL-33: `CClientMgr::Render`, `cm_WidescreenFovX`), Frame rate (EN-40, EN-44: `CClientMgr::Update`, `cm_ModernFrameLimit`), Console (EN-70: `cm_ModernConsoleEvent` and its call in `Update`) | separate functions |
-| `kernel/src/sys/win/client.cpp` | Display (EN-2, CL-31: focus, window), Input (EN-24: `WM_INPUT` in the window procedure), Console (EN-70: the start of `WM_KEYDOWN`) | Input adds only the `WM_INPUT` case; Console only `cl_ModernConsoleKey` and its call |
-| `shared/src/engine_vars.cpp` | Display (new display variables), Frame rate (`MaxFPS`), Console (EN-70: `ConsoleFont`, `ConsoleFontSize`) | append only |
-| `TRON/ScreenDisplay.cpp` | Display (CL-30, CL-31, CL-32, CL-33), Frame rate (EN-44: one frame-limit control) | Display owns it; Frame rate adds its control after Display |
-| `ClientShellShared/PlayerCamera.cpp`, `PlayerMgr.cpp`, `TRON/TronPlayerMgr.cpp` | Display (CL-33: FOV), Frame rate (EN-45: frame-time steps) | separate functions; coordinate |
-| `ClientShellShared/GameClientShell.cpp`, `TRON/TronGameClientShell.cpp` | Display (CL-33), Input (CL-20: the pad's update), Console (EN-70: `OnEvent`'s `LTEVENT_CONSOLE` case, `HookedWindowProc`'s first test, `GetPosFn`, `SetPosFn`) | separate functions |
-| `tron20src/xinput/clientpad.cpp` | Input (CL-20, CL-26), Console (EN-70: one test in `Pad_Update`) | Console adds only that test |
-| `client/src/sys/win/winclientde_impl.cpp` | Display (EN-11, ...), Console (EN-70: `cis_FlipScreen`) | separate functions |
-| `ClientShellShared/ProfileMgr.cpp` | Apps (APPS-3: `ProfileName` in the registry), Input (CL-20: bindings), Display (new settings) | each its own settings; APPS-3 did not change the file (`CRegMgr` keeps its calls) |
-| `TRON/TronGameServerShell.cpp` | Online (GS-1, GS-4), Frame rate (EN-45: the update) | separate functions |
-| `TRON/BaseScreenJoin.cpp`, `TRON/TronCDKey.cpp` | Online (GS-3, GS-4), Apps (APPS-3: the CD key in the registry) | Online owns them; Apps gives the storage |
-| `Launcher/DisplayMgr.cpp`, `DisplayDlg.cpp`, `OptionsDlg.cpp` | Display (CL-30, CL-31, CL-35), Apps (APPS-3: where the options are stored), Input (CL-20: Disable Joysticks) | Apps changes only the storage calls |
-| `binkvideomgrimpl.cpp`, `InterfaceMgr.cpp` (movies) | Display (CL-32), Middleware (X-1) | Middleware replaces the DLL behind the same calls; Display changes the rectangle |
-| `build/all.sh`, `build/variant.sh` | Middleware (X-1, X-2) | Middleware only |
-| `ClientShellShared/CMoveMgr.cpp`, `VehicleMgr.cpp`, `PlayerMgr.cpp` | Frame rate (EN-45), Input (CL-20, CL-25: the pad's movement, look and light cycle) | Input adds blocks in `UpdateNormalControlFlags`, `UpdateNormalMotion`, `GetMaxVelMag`, `UpdateLightCycleControlFlags`, `CalculateCameraRotation` only |
-| `ClientRes/Shared/ClientResShared.h`, `ClientRes/TRON/ClientRes.rc` | all (new strings) | each its own block of IDs: Frame rate 31100 to 31109, Input 31300 to 31399 |
-| `build/playtest.sh`, `Makefile`, `README.md` | Middleware (X-1, X-2: `PLAYTEST_AUDIO`, `TRON20SRC_MIDDLEWARE`, `make mp3acmtest`) and others | each adds its own lines |

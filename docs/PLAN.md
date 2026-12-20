@@ -598,8 +598,7 @@ to GAME-33), the launcher split (APPS-1), and the engine's modern code
 from cjacksrc's engine (EN- items; its XInput headers are now in
 `src/tron20src/xinput/`). The three variants pass `make tests`, and the
 modern build passes `make launchertest` both as `TronLauncher.exe` and as
-`Tron.exe`. `MODERN.md` lists every item with its id, and the Phase 1
-items with the files that each agent owns.
+`Tron.exe`. `MODERN.md` lists every item with its id.
 
 Phase 1 (2026-11-25): every item of the list above is done and tested
 under Wine and Xvfb (`MODERN.md`: Apps, Middleware, Display, Frame rate,
