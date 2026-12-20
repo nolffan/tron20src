@@ -83,7 +83,8 @@ launchertest` with `LAUNCHER_EXE=TronLauncher.exe` (the launcher) and with
 The modern build's console variables (set in `autoexec.cfg` beside the
 executable, or in the console), new or with a changed meaning.
 [`CONSOLE.md`](CONSOLE.md) tells a player how to open the console, and
-lists its commands, these variables, the cheat codes and the command line.
+lists its commands, the cheat codes and the command line.
+[`VARIABLES.md`](VARIABLES.md) lists these variables for a player.
 
 | Variable | Type | Default | What | Item |
 |---|---|---|---|---|
@@ -1943,8 +1944,9 @@ heartbeat to OpenSpy: no public server was hosted.
 
 * **GS-1: the master server.** A server that is not LAN only reports to
   `tron20.master.<domain>` (UDP 27900), and `<domain>` is `openspy.net`
-  by default (`MasterDomain`, "Console variables").
-  `qr2_init_socket` makes the host name with `gsiMakeHostName` (`Libs/GameSpy/GameSpySDK/qr2/qr2.c`).
+  by default (`MasterDomain`, "Console variables"). `qr2_init_socket`
+  makes the host name with `gsiMakeHostName`
+  (`Libs/GameSpy/GameSpySDK/qr2/qr2.c`).
   `gsiGetDomainName` and `gsiMakeHostName` are in `Libs/GameSpy/
   nonport.c` and `nonport.h` (the two copies of `nonport.h` are the
   same). Each binary finds the domain in this sequence: the environment

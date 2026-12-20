@@ -2,9 +2,9 @@
 
 This file lists the console commands of Tron 2.0 that are useful to a
 player: the engine's commands, the game's commands, the modern build's
-commands, the console variables of the modern build, the cheat codes, and
-the command line. The other changes of the modern build are in
-[`MODERN.md`](MODERN.md).
+commands, the cheat codes, and the command line. The console variables of
+the modern build are in [`VARIABLES.md`](VARIABLES.md). The other changes
+of the modern build are in [`MODERN.md`](MODERN.md).
 
 Command names and variable names are not case-sensitive. Spaces separate
 the arguments. Put quotes around an argument that has spaces. Cheat codes
@@ -37,7 +37,7 @@ continues when you close it. In multiplayer the game continues, and your
 player stands still: no key goes to the game while the console is open.
 The variables `ConsoleFont`, `ConsoleFontSize` and `ConsoleLeft`,
 `ConsoleTop`, `ConsoleRight`, `ConsoleBottom` change the font and the
-rectangle of the console (section 5).
+rectangle of the console ([`VARIABLES.md`](VARIABLES.md)).
 
 **Other ways to give commands** (all builds):
 
@@ -212,40 +212,7 @@ stops.
 
 ## 5. Console variables of the modern build
 
-Set them in the console, on the command line (`+Name value`) or in
-`autoexec.cfg`. [`MODERN.md`](MODERN.md), "Console variables", gives
-more detail.
-
-| Variable | Default | What it does |
-|---|---|---|
-| `MaxFPS` | 240 | The maximum frames each second; 0 is no limit, 1000 at most. Also in multiplayer. Options > Display > "Frame Rate Limit" (60, 120, 144, 240, None). |
-| `FovX`, `FovY` | 90, 78 | The field of view in play, in degrees, for a 4:3 screen. The engine makes it wider on a wider screen. Options > Display > "Field of view" sets `FovX` (60 to 120). |
-| `Windowed` | (engine) | 0 full screen, 1 a window. Options > Display > "Window mode". |
-| `WindowMode` | 0 | With `Windowed 1`: 1 a window with a frame, 2 a borderless window over the desktop at the desktop's resolution. |
-| `AntiAliasFSOverSample` | 0 | The antialiasing samples: 0, 2, 4, 8. Options > Display > "Antialiasing". |
-| `Anisotropic` | 0 | The anisotropic filtering: 0 (off), 2, 4, 8, 16. Options > Performance. |
-| `RestrictCinematicsTo4x3` | 0 | 1: on a screen wider than 4:3, black sides during cut-scenes. The old name, `Cinematics43`, is read when this variable is not set. |
-| `ScreenGlowAspect` | 1 | The shape of the screen glow on a wide screen: 1 as on a 4:3 screen; 0 as retail (stretched); 2 as 1 with a square texture. |
-| `MusicPlayer` | 0 | 0 DirectMusic, and the modern music player when DirectMusic does not start (Wine, Proton); 1 always the modern player; 2 only DirectMusic. |
-| `MasterDomain` | `openspy.net` | The domain of the master server and the Internet server list. |
-| `RawMouse` | 1 | 0: the mouse from DirectInput, not from raw input. |
-| `JoystickDisable` | 0 | 1 disables the controller. |
-| `PadLookSpeed` | 1 | The right stick's turn rate (Options > Controls > Controller: "Look speed"). |
-| `PadLookCurve` | 2 | The right stick's response curve (1 is linear). |
-| `PadInvertY` | 0 | 1: the right stick's up looks down. |
-| `PadLookDeadZone` | 0.15 | The right stick's dead zone (0 to 0.9). |
-| `PadMoveDeadZone` | 0.2 | The left stick's dead zone (0 to 0.9). |
-| `FrameTimeLog` | 0 | Writes each frame of this many milliseconds or more, with its parts, and a summary each ten seconds, to `frametime.log`. 0 is off. |
-| `PosLog` | 0 | 1: writes your position each frame to `poslog.txt` (and the light cycles' positions to `lcpos.txt`). For tests. |
-| `ConsoleEnable` | 1 | 0 keeps the console closed. |
-| `ConsoleFont` | (empty) | A font file of the game for the console. Empty: `Interface\Fonts\TRON_CONSOLE11.ffb`. |
-| `ConsoleFontSize` | 0 | The console's letter height in pixels (10 to 96). 0: a 45th of the screen's height, a whole multiple of 12. |
-| `ConsoleLeft`, `ConsoleTop`, `ConsoleRight`, `ConsoleBottom` | -1, -1, -1, -2 | The console's rectangle. A negative value -n puts the edge at a nth of the screen. The default is the top half. |
-
-Some variables of all builds that you can give on the command line:
-`DisableSound 1`, `DisableMusic 1`, `DisableMovies 1` (no logo movies at
-the start), `DisableJoystick 1`, `ScreenWidth`, `ScreenHeight`,
-`ErrorLog 1`.
+[`VARIABLES.md`](VARIABLES.md) lists them.
 
 ## 6. Cheat codes
 

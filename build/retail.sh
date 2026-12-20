@@ -31,7 +31,7 @@ retail_dir() {
         echo "$d"; return 0
     fi
     echo "error: the retail game is not installed in $d" >&2
-    echo "       run make retail (it needs your two disc images and Update 2 in isos/: see README.md)" >&2
+    echo "       run make retail (it needs your two disc images and Update 2 in isos/: see docs/BUILDING.md)" >&2
     return 1
 }
 

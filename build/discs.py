@@ -334,7 +334,7 @@ def missing_message(discs, update, found, exe, want_update=True):
         "hard link is good: ln <file> isos/), or set TRON20SRC_ISOS=<directory>. An",
         "image can be a .iso, a .bin with its .cue, or a .zip that holds one of",
         "them. The update can be the .exe or a .zip that holds it.",
-        "See README.md, \"What you need\".",
+        "See docs/BUILDING.md, \"What you need\".",
     ]
     return "\n".join(lines)
 

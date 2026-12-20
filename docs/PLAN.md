@@ -630,7 +630,7 @@ legacy build and its score do not change (`make ci` checks this).
 Done 2026-11-25. Each build packages its game directory last
 (`build/package.sh`): `out/<name>-private.tar.gz`, the whole directory,
 and `out/<name>-public.tar.gz`, without a file of the retail game.
-`README.md` ("The archives: private and public", "Releases") tells how to
+`docs/BUILDING.md` ("The archives: private and public", "Releases") tells how to
 use them.
 
 - **The install scripts** (`build/mkinstall.py`, the code in
