@@ -36,7 +36,7 @@
 #                  for a game with a password)
 #   ./linux-run.sh +MasterDomain <domain>        (the modern build) the
 #                  master server's domain for the Internet list (default
-#                  openspy.net; MODERN.md GS-1)
+#                  333networks.com; MODERN.md GS-1)
 # With "++" the engine keeps the value in autoexec.cfg for the next runs;
 # with "+" only for this run.
 #

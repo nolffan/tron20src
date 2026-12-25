@@ -100,8 +100,8 @@ This project builds on the work of others:
 - **FFmpeg** (<https://ffmpeg.org>), on which the modern build's Bink
   player is built, and **minimp3** (<https://github.com/lieff/minimp3>),
   the modern build's MP3 decoder.
-- **Wine** and **Proton**, which run the game on Linux, and **OpenSpy**
-  (<https://openspy.net>), whose master server replaces GameSpy's.
+- **Wine** and **Proton**, which run the game on Linux, and **333networks**
+  (<https://333networks.com>), whose master server replaces GameSpy's.
 - **redump.org**, for the verified disc images that the build and the
   install scripts recognise.
 

@@ -111,6 +111,9 @@ static void qr_process_query(qr2_t qrec, qr2_buffer_t buf, uchar *qdata, int len
 static void qr_build_query_reply(qr2_t qrec, qr2_buffer_t buf, int serverkeycount, uchar *serverkeys, int playerkeycount, uchar *playerkeys, int teamkeycount, uchar *teamkeys);
 static void qr_build_partial_query_reply(qr2_t qrec, qr2_buffer_t buf, qr2_key_type keytype, int keycount, uchar *keys);
 static void qr_process_old_query(qr2_t qrec, qr2_buffer_t buf);
+#ifdef TRON20SRC_MODERN
+static int qr_process_classic_query(qr2_t qrec, qr2_buffer_t buf, const char *query, int len, struct sockaddr_in *sender);
+#endif
 static void qr_build_partial_old_query_reply(qr2_t qrec, qr2_buffer_t buf, qr2_key_type keytype);
 static void qr_process_client_message(qr2_t qrec, char *buf, int len);
 static int qr_got_recent_message(qr2_t qrec, int msgkey);
@@ -182,11 +185,8 @@ qr2_error_t qr2_init_socket(/*[out]*/qr2_t *qrec, SOCKET s, int boundport, const
 		if(!override)
 #ifdef TRON20SRC_MODERN
 		{
-			// MODERN (GS-1): "<game>.master.<domain>", OpenSpy's by default (nonport.h)
-			char service[64];
-			_snprintf(service, sizeof(service), "%s.master", gamename);
-			service[sizeof(service) - 1] = '\0';
-			gsiMakeHostName(hostname, sizeof(hostname), service);
+			// MODERN (GS-1): "master.<domain>", 333networks' by default (nonport.h)
+			gsiMakeHostName(hostname, sizeof(hostname), "master");
 		}
 #else
 			sprintf(hostname, "%s.master.gamespy.com", gamename);
@@ -250,7 +250,13 @@ static void qr2_check_send_heartbeat(qr2_t qrec)
 		if (qrec->listed_state >= MAX_FIRST_COUNT)
 		{
 			qrec->listed_state = 0; //we failed to get a challenge! let them know
+#ifdef TRON20SRC_MODERN
+			// MODERN (GS-1): a classic master need not challenge a server
+			// that it knows, so this is a line on the console, not an error
+			qrec->adderror_callback(e_qrnoerror, "The master server has not asked for this server yet.", qrec->udata);
+#else
 			qrec->adderror_callback(e_qrnochallengeerror, "No challenge value was received from the master server.", qrec->udata);
+#endif
 		} else
 		{
 			send_heartbeat(qrec, 3);
@@ -260,8 +266,10 @@ static void qr2_check_send_heartbeat(qr2_t qrec)
 	else if (tc - qrec->lastheartbeat > HB_TIME || qrec->lastheartbeat == 0 || tc < qrec->lastheartbeat)
 		send_heartbeat(qrec,0);
 
+#ifndef TRON20SRC_MODERN // MODERN (GS-1): the classic protocol has no keep alive
 	if (tc - qrec->lastka > KA_TIME) //send a keep alive (to keep NAT port mappings the same if possible)
 		send_keepalive(qrec);
+#endif
 }
 
 /* qr2_shutdown: Cleans up the sockets and shuts down */
@@ -383,7 +391,12 @@ void qr2_parse_query(qr2_t qrec, char *query, int len, struct sockaddr *sender)
 	}
 	if (query[0] == '\\') //it's a QR1-style query
 	{
+#ifdef TRON20SRC_MODERN
+		if (!qr_process_classic_query(qrec, &buf, query, len, (struct sockaddr_in *)sender))
+			qr_process_old_query(qrec, &buf);
+#else
 		qr_process_old_query(qrec, &buf);
+#endif
 		sendto(qrec->hbsock, buf.buffer, buf.len, 0, sender, sizeof(struct sockaddr_in));
 		return;
 	}
@@ -680,11 +693,66 @@ static void qr_build_partial_query_reply(qr2_t qrec, qr2_buffer_t buf, qr2_key_t
 	}
 }
 
+#ifdef TRON20SRC_MODERN
+// MODERN (GS-1): the classic master's \secure\<challenge>, alone or with a
+// query (\status\, \info\, ...). Its answer, \validate\<response>, goes
+// before the rest of the reply. Returns 1 when the reply is complete; 0
+// when the status reply must follow what is in the buffer.
+static int qr_process_classic_query(qr2_t qrec, qr2_buffer_t buf, const char *query, int len, struct sockaddr_in *sender)
+{
+	char text[INBUF_LEN];
+	char response[96];
+	char *challenge;
+	char *end;
+	int more;
+
+	buf->len = 0;
+
+	//the master asked: it knows us
+	if (qrec->ispublic && qrec->listed_state > 0 && sender->sin_addr.s_addr == qrec->hbaddr.sin_addr.s_addr)
+		qrec->listed_state = 0;
+
+	//the packet has no null at its end
+	if (len > INBUF_LEN - 1)
+		len = INBUF_LEN - 1;
+	memcpy(text, query, len);
+	text[len] = '\0';
+
+	challenge = strstr(text, "\\secure\\");
+	if (challenge == NULL)
+		return 0;
+	more = (challenge != text);
+	challenge += 8;
+	end = strchr(challenge, '\\');
+	if (end != NULL)
+	{
+		if (end[1] != '\0')
+			more = 1;
+		*end = '\0';
+	}
+	if (*challenge == '\0')
+		return 0;
+
+	gsiClassicValidate(challenge, qrec->secret_key, response);
+	buf->len = sprintf(buf->buffer, "\\validate\\%s", response);
+	if (more)
+		return 0;
+	buf->len += sprintf(buf->buffer + buf->len, "\\final\\\\queryid\\1.1");
+	return 1;
+}
+#endif
+
 //we just build a status reply, since we don't have equivalent callbacks
 static void qr_process_old_query(qr2_t qrec, qr2_buffer_t buf)
 {
+#ifdef TRON20SRC_MODERN
+	// MODERN (GS-1): after the \validate\, if there is one; the master
+	// wants the game's name too
+	buf->len += sprintf(buf->buffer + buf->len, "\\gamename\\%s\\", qrec->gamename);
+#else
 	buf->len = 1;
 	buf->buffer[0] = '\\';
+#endif
 
 	qr_build_partial_old_query_reply(qrec, buf, key_server);
 	qr_build_partial_old_query_reply(qrec, buf, key_player);
@@ -806,6 +874,16 @@ static void send_keepalive(qr2_t qrec)
 adds \statechanged\ if statechanged != 0 */
 static void send_heartbeat(qr2_t qrec, int statechanged)
 {
+#ifdef TRON20SRC_MODERN
+	// MODERN (GS-1): the classic heartbeat. The master asks for the rest
+	// (\secure\, \status\) itself.
+	char text[128];
+	int len = sprintf(text, "\\heartbeat\\%d\\gamename\\%s", qrec->qport, qrec->gamename);
+	if (statechanged == 2) //the server stops
+		len += sprintf(text + len, "\\statechanged\\2");
+	sendto(qrec->hbsock, text, len, 0, (struct sockaddr *)&(qrec->hbaddr), sizeof(struct sockaddr_in));
+	qrec->lastka = qrec->lastheartbeat = current_time();
+#else
 	struct qr2_buffer_s buf;
 	int i;
 	char ipkey[20];
@@ -846,6 +924,7 @@ static void send_heartbeat(qr2_t qrec, int statechanged)
 
 	//set the ka time and hb time to now
 	qrec->lastka = qrec->lastheartbeat = current_time();
+#endif
 }
 
 #ifdef __cplusplus

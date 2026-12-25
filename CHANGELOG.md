@@ -72,7 +72,7 @@ build of the latest `master`.
 
 ### Multiplayer
 
-- **Internet play through OpenSpy**, with no version check and no
+- **Internet play through 333networks**, with no version check and no
   CD-key check. (GS-1 to GS-4)
 - **Player names and chat are not format strings** (CVE-2004-1500), and a
   long chat line or console line no longer overruns a buffer. (EN-84,

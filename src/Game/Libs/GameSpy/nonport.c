@@ -458,7 +458,8 @@ const char * gsiGetDomainName(void)
 	}
 
 	// A host name has no spaces and no slashes; anything else is the default.
-	if (!szValue[0] || strpbrk(szValue, " \t/\\:"))
+	// So is the closed domain that was the default.
+	if (!szValue[0] || strpbrk(szValue, " \t/\\:") || _stricmp(szValue, GSI_CLOSED_DOMAIN) == 0)
 		strcpy(szValue, GSI_DOMAIN_NAME);
 
 	strcpy(s_szDomainName, szValue);
@@ -473,5 +474,51 @@ void gsiMakeHostName(char *hostname, int len, const char *service)
 	else
 		_snprintf(hostname, (size_t)len, "%s.%s", service, pszDomain);
 	hostname[len - 1] = '\0';
+}
+
+// The challenge response of every GameSpy protocol: a keystream from the
+// game's secret key, moved on by each challenge character, XORed into the
+// challenge; then base64 without padding (qr2.c gs_encrypt, gs_encode).
+void gsiClassicValidate(const char *challenge, const char *key, char *out)
+{
+	static const char digits[] =
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	unsigned char state[256];
+	unsigned char mixed[66];
+	unsigned char a = 0, b = 0, t;
+	int keylen = (int)strlen(key);
+	int i, n;
+
+	for (i = 0; i < 256; i++)
+		state[i] = (unsigned char)i;
+	for (i = 0; keylen > 0 && i < 256; i++)
+	{
+		b = (unsigned char)(b + state[i] + (unsigned char)key[i % keylen]);
+		t = state[i];
+		state[i] = state[b];
+		state[b] = t;
+	}
+
+	b = 0;
+	for (n = 0; challenge[n] && n < 64; n++)
+	{
+		a = (unsigned char)(a + (unsigned char)challenge[n] + 1);
+		b = (unsigned char)(b + state[a]);
+		t = state[a];
+		state[a] = state[b];
+		state[b] = t;
+		mixed[n] = (unsigned char)((unsigned char)challenge[n] ^ state[(unsigned char)(state[a] + state[b])]);
+	}
+	while (n % 3)
+		mixed[n++] = 0;
+
+	for (i = 0; i < n; i += 3)
+	{
+		*out++ = digits[mixed[i] >> 2];
+		*out++ = digits[((mixed[i] & 3) << 4) | (mixed[i + 1] >> 4)];
+		*out++ = digits[((mixed[i + 1] & 15) << 2) | (mixed[i + 2] >> 6)];
+		*out++ = digits[mixed[i + 2] & 63];
+	}
+	*out = '\0';
 }
 #endif

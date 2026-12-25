@@ -84,17 +84,24 @@ typedef int               gsi_bool;
 
 #ifdef TRON20SRC_MODERN
 // MODERN (GS-1, GS-2): GameSpy's servers are gone. The default domain is
-// OpenSpy's, which has the same host names (tron20.master.openspy.net,
-// tron20.ms<n>.openspy.net). gsiGetDomainName gives the domain in use:
+// 333networks', whose master server (master.333networks.com) speaks
+// GameSpy's first ("classic", text) protocol and knows Tron 2.0.
+// gsiGetDomainName gives the domain in use:
 // the environment variable TRON20SRC_MASTERDOMAIN, else "+MasterDomain <x>"
 // on the command line, else "MasterDomain" in autoexec.cfg, else this.
+// GSI_CLOSED_DOMAIN, the default before December 2026, closed: a config
+// that still names it gets this one.
 // gsiMakeHostName makes "<service>.<domain>"; a domain that is an IPv4
 // address is the host of every service (a local or private master).
+// gsiClassicValidate is the answer to a classic master's \secure\
+// challenge (at most 64 characters are read; out needs 89 bytes).
 #ifndef GSI_DOMAIN_NAME
-	#define GSI_DOMAIN_NAME "openspy.net"
+	#define GSI_DOMAIN_NAME "333networks.com"
 #endif
+#define GSI_CLOSED_DOMAIN "openspy.net"
 const char * gsiGetDomainName(void);
 void gsiMakeHostName(char *hostname, int len, const char *service);
+void gsiClassicValidate(const char *challenge, const char *key, char *out);
 #else
 #ifndef GSI_DOMAIN_NAME
 	#define GSI_DOMAIN_NAME "gamespy.com"

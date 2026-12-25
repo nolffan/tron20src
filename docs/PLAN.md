@@ -88,7 +88,7 @@ NOLF2 and Contract J.A.C.K. have.
 | 6 | `apps`: the launcher `Tron.exe` and the dedicated server `TRONSrv.exe` from NOLF2's Launcher and ServerApp and Build 69's `Launcher/TRON` | 2 | |
 | 7 | `boot`: the built binaries in the game under Wine, to the menu, a level, saving and loading (`make test`, ext/tools/playtest.sh) | 3-6 | legacy release: the menus, the first level, saving and loading, a light-cycle race (`make tests`, below) |
 | 8 | `match`: byte-matching, module by module, ratcheted by `make progress` | 3-6 | |
-| 9 | `modern`: the modern build (`TRON20SRC_MODERN`, `MODERN.md`) | 7 | done under Wine, except the music: every item of the list below is in `MODERN.md` with its tests; Microsoft's DirectMusic is in the game directory, but Tron 2.0's music stays silent under Wine (X-3, open). To check on real hardware: antialiasing and anisotropic filtering on a graphics card, a real controller, Windows itself, Internet play on OpenSpy's public servers |
+| 9 | `modern`: the modern build (`TRON20SRC_MODERN`, `MODERN.md`) | 7 | done under Wine, except the music: every item of the list below is in `MODERN.md` with its tests; Microsoft's DirectMusic is in the game directory, but Tron 2.0's music stays silent under Wine (X-3, open). To check on real hardware: antialiasing and anisotropic filtering on a graphics card, a real controller, Windows itself, Internet play on 333networks' public master server |
 | 10 | `release`: `-private`/`-public` archives, install scripts from the player's own two discs (`build/mkinstall.py`; Update 2's data ships in `tron20src.rez`, `assets/README.md`), and the GitHub Actions workflow building the public archives with `make progress` on the legacy release | 7, 9 | done (below): the archives of the four variants, the install scripts for Linux, Windows and macOS (tested from the disc images for legacy and modern), the run scripts `linux-run.sh` and `linux-server.sh` (tested in the build container), the CI with the nightly and tagged releases. To check on real hardware: the run scripts on a Linux desktop and a Steam Deck, `mac-install.command` on a Mac |
 
 ## Notes per package
@@ -462,7 +462,7 @@ The legacy release build runs under Wine (2026-11-25): every binary in
   `tron20.master.gamespy.com` (UDP 27900; with `gcdkey`, the CD key
   check), and the client's Internet list asks `tron20.ms<n>.gamespy.com`
   (TCP 28910) and `motd.gamespy.com` (HTTP, the version check): the
-  modern build's OpenSpy work.
+  modern build's Internet play work (333networks, GS-1 to GS-4).
 - **Fixed:** in Disc Arena a player in no match saw "Waiting for next
   point." for "Press F1 to join a team." (`CTronInterfaceMgr::
   TronUnknownVirtual7C`, 0x1009d7a0: the case labels of states 2 and 3
@@ -585,7 +585,7 @@ What the modern build is to have, besides the fixes in `RETAIL_BUGS.md`
 - unlocked frame rates, with limits of 60, 120, 144 and 240 and no limit.
   The frame rate must not change physics or animation, and this applies to
   multiplayer too;
-- multiplayer restored through a GameSpy replacement such as OpenSpy;
+- multiplayer restored through a GameSpy replacement (333networks);
 - 32-bit colour as the default, in place of 16-bit;
 - settings and saved games beside the executable. The launcher and the
   game must not write to APPDATA or to the registry (that data is lost
@@ -618,8 +618,8 @@ Xvfb cannot show:
 - a real controller (the tests use the test pad, CL-20 to CL-26);
 - Windows itself (V-sync in a window, the DirectMusic manifest, the raw
   mouse);
-- Internet play through OpenSpy's public servers (the tests use a local
-  master server; the list request to OpenSpy was read only, GS-1 to GS-4).
+- Internet play through 333networks' public master server (the tests use a
+  local one; the list request to 333networks was read only, GS-1 to GS-4).
 
 Before this package: package 7. The modern build changes only code under
 `TRON20SRC_MODERN`, and the release tree removes those blocks, so the
@@ -680,7 +680,7 @@ use them.
   remedy (`winetricks l3codecx`) if Tron's does. `linux-server.sh` runs
   `TRONSrv.exe` on `ServerData/<name>.txt` (`--config`; by default
   `server.txt`, written if it is not there: Disc Arena, five worlds, port
-  27888, LAN only in the legacy build, an Internet game on OpenSpy in the
+  27888, LAN only in the legacy build, an Internet game on 333networks in the
   modern build; not "the only configuration", as cjacksrc's: the game
   writes `Default.txt`, with no worlds, on its first run, and the server
   waits forever on it),

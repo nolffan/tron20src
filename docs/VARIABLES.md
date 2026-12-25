@@ -28,7 +28,7 @@ variables", gives more detail and the item that added each variable.
 | `RestrictCinematicsTo4x3` | 0 | 1: on a screen wider than 4:3, black sides during cut-scenes. The old name, `Cinematics43`, is read when this variable is not set. |
 | `ScreenGlowAspect` | 1 | The shape of the screen glow on a wide screen: 1 as on a 4:3 screen; 0 as retail (stretched); 2 as 1 with a square texture. |
 | `MusicPlayer` | 0 | 0 DirectMusic, and the modern music player when DirectMusic does not start (Wine, Proton); 1 always the modern player; 2 only DirectMusic. |
-| `MasterDomain` | `openspy.net` | The domain of the master server and the Internet server list. |
+| `MasterDomain` | `333networks.com` | The domain of the master server and the Internet server list. |
 | `RawMouse` | 1 | 0: the mouse from DirectInput, not from raw input. |
 | `JoystickDisable` | 0 | 1 disables the controller. |
 | `PadLookSpeed` | 1 | The right stick's turn rate (Options > Controls > Controller: "Look speed"). |

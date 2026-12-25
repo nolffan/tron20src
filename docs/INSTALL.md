@@ -99,7 +99,7 @@ usage with `--help`. They need Wine (with 32-bit support).
   (`ServerData/<name>.txt`, which the game's Host screens write). The
   default is `ServerData/server.txt`, which it writes if it is not there
   (Disc Arena, five worlds, port 27888; LAN only in the legacy build, an
-  Internet game on OpenSpy in the modern build). With no display it runs under
+  Internet game on 333networks in the modern build). With no display it runs under
   `xvfb-run`. Its console is in `tronsrv.log`.
 
 The scripts use their own Wine prefix, `~/.wine-tron20` (headless
@@ -155,7 +155,7 @@ console variables.
 
 ## Multiplayer
 
-The modern build finds Internet games through OpenSpy (openspy.net), the
+The modern build finds Internet games through 333networks (333networks.com), a
 community replacement of GameSpy's servers. It does not check for
 updates or a CD key ([`MODERN.md`](MODERN.md) GS-1 to GS-4). `MasterDomain`
 changes the master server ([`VARIABLES.md`](VARIABLES.md)). LAN games work

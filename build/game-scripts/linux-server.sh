@@ -22,7 +22,7 @@
 #   -port <port>             the UDP port (replaces the configuration's)
 #   -name <name>             the server's name in the server lists
 #   +MasterDomain <domain>   (the modern build) the master server's domain
-#                            (default openspy.net; MODERN.md GS-1)
+#                            (default 333networks.com; MODERN.md GS-1)
 #   +errorlogfile <file>     another log file
 # For example:
 #   ./linux-server.sh --config server -name "My server" -port 27888
@@ -31,7 +31,7 @@
 # it): Disc Arena, 8 players, port 27888, the five Disc Arena worlds, no
 # password, no remote server control. In the modern build it is an
 # Internet game (LANOnly = 0: the server reports to the master server,
-# OpenSpy by default, and plays on the LAN too; MODERN.md GS-1, GS-4). In
+# 333networks by default, and plays on the LAN too; MODERN.md GS-1, GS-4). In
 # the legacy build it is LAN only (LANOnly = 1): the retail server reports
 # to GameSpy's master server, which is gone, and checks each player's CD
 # key with GameSpy. Players join it with its address (the game's

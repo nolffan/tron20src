@@ -111,7 +111,7 @@ lists its commands, the cheat codes and the command line.
 | `ConsoleFontSize` | int | 0 | the console's letter height in pixels (10 to 96); 0: the whole multiple of the font's height (12) nearest to a 45th of the screen's height | EN-70 |
 | `ConsoleLeft`, `ConsoleTop`, `ConsoleRight`, `ConsoleBottom` | int | -1, -1, -1, -2 | existing: the console's rectangle (a negative value -n: the edge at a nth of the screen from the edge; -1 the edge of the screen); by default the top half of the screen | EN-70 |
 | `MusicPlayer` | int | 0 | the music: 0 DirectMusic, and the modern music player when DirectMusic does not start (Wine, Proton); 1 always the modern music player; 2 only DirectMusic (as retail). Read when the music starts (each level) | X-3 |
-| `MasterDomain` | string | (empty = `openspy.net`) | the domain of the master server and the server list: `tron20.master.<domain>`, `tron20.ms<n>.<domain>`; an IPv4 address is the host of both. Read from the client's console, `+MasterDomain` on a command line (`TRONSrv.exe` too), `autoexec.cfg`, or the environment variable `TRON20SRC_MASTERDOMAIN` | GS-1, GS-2 |
+| `MasterDomain` | string | (empty = `333networks.com`) | the domain of the master server: the host is `master.<domain>`; an IPv4 address is the host itself. Read from the client's console, `+MasterDomain` on a command line (`TRONSrv.exe` too), `autoexec.cfg`, or the environment variable `TRON20SRC_MASTERDOMAIN` | GS-1, GS-2 |
 
 ## Done
 
@@ -1932,18 +1932,26 @@ for).
 
 ### Online
 
-Internet play uses OpenSpy (openspy.net), the community replacement of
-GameSpy's servers. The protocols stay those of the retail GameSpy SDK:
-only the host names change. OpenSpy knows Tron 2.0 under the retail
-game name `tron20` and secret key `t9D3vB` (`TronGameServerShell.cpp`,
-`BaseScreenJoin.cpp`). We checked this one time with a list request
-(read only) to `tron20.ms9.openspy.net`: the list decrypts with that key
-and it is correct (no servers at that time). A wrong key does not
-decrypt, and an unknown game name gets no list. We did not send a
-heartbeat to OpenSpy: no public server was hosted.
+Internet play uses 333networks (333networks.com), a community
+replacement of GameSpy's master server. It speaks only the first
+("classic") GameSpy protocol, which is text. The retail SDK of Tron 2.0
+speaks the later one (qr2, and an encrypted list on TCP 28910). Thus the
+modern build speaks the classic protocol to the master server. The
+queries between a client and a server (the Internet list and the LAN
+list) stay those of the retail SDK. 333networks knows Tron 2.0 under the
+retail game name `tron20` and secret key `t9D3vB`
+(`TronGameServerShell.cpp`, `BaseScreenJoin.cpp`). We checked this with a
+list request (read only) to `master.333networks.com`: with the key, the
+answer is a complete list (no servers at that time). With a wrong key,
+the master closes the connection. We did not send a heartbeat to
+333networks: no public server was hosted.
+
+Before December 2026 the modern build used OpenSpy (openspy.net), which
+served the later protocol. OpenSpy closed. A `MasterDomain` that is still
+`openspy.net` is read as the default.
 
 * **GS-1: the master server.** A server that is not LAN only reports to
-  `tron20.master.<domain>` (UDP 27900), and `<domain>` is `openspy.net`
+  `master.<domain>` (UDP 27900), and `<domain>` is `333networks.com`
   by default (`MasterDomain`, "Console variables"). `qr2_init_socket`
   makes the host name with `gsiMakeHostName`
   (`Libs/GameSpy/GameSpySDK/qr2/qr2.c`).
@@ -1964,10 +1972,20 @@ heartbeat to OpenSpy: no public server was hosted.
   environment or `autoexec.cfg`. The server writes `GameSpy: reporting
   to the master server of <domain>` to its console
   (`CTronGameServerShell::TronUnknownVirtual4C`).
-* **GS-2: the server list.** The Internet list asks
-  `tron20.ms<n>.<domain>` (TCP 28910; for `tron20`, n is 9):
-  `ServerListConnect` in `serverbrowsing/sb_serverlist.c` makes the host
-  name with `gsiMakeHostName`.
+  The heartbeat is `\heartbeat\<port>\gamename\tron20`, each minute from
+  the game's socket (`send_heartbeat`), with `\statechanged\2` when the
+  server stops. The master asks `\secure\<challenge>`, and the server
+  answers `\validate\<response>` (`qr_process_classic_query`,
+  `gsiClassicValidate`). The answer to `\status\` is the SDK's own, with
+  `gamename` added. A master that does not ask gives a line on the
+  server's console, not an error message to the player: it need not ask a
+  server that it knows.
+* **GS-2: the server list.** The Internet list asks `master.<domain>`
+  (TCP 28900). `ProcessClassicData` in `serverbrowsing/sb_serverlist.c`
+  answers the master's `\secure\`, asks for the list (`\list\cmp\`) and
+  reads 6 bytes for each server. The browser then asks each server for
+  its keys, as it does on the LAN. The client waits 15 seconds for the
+  master.
 * **GS-3: no version check.** GameSpy's patch service
   (`motd.gamespy.com`) is gone, and Update 2 (1.042) is the last patch.
   The request also sent a machine ID that the SDK keeps in the registry
@@ -1988,9 +2006,7 @@ heartbeat to OpenSpy: no public server was hosted.
 
 Tests (`make mptest TEST_GAME=out/tron20-modern-release`, the new
 `MPTEST_MASTER=local`): `build/gamespy.py master` is a local stand-in
-for the master server and the server list (qr2 and the encrypted list
-of the SDK, written from the SDK source; its ciphers give the same bytes
-as the SDK's C code). All programs get `TRON20SRC_MASTERDOMAIN=127.0.0.1`.
+for the master server and the server list (the classic protocol). All programs get `TRON20SRC_MASTERDOMAIN=127.0.0.1`.
 The dedicated server (not LAN only) sent its heartbeat. It answered the
 challenge correctly and was listed. Client 1 joined with `+join`.
 Client 2 opened Multiplayer, Join, saw `mptest` in the Internet list
@@ -2004,5 +2020,5 @@ gets it on its command line. Dedicated and listen both passed. A LAN
 game (`make mptest` without `MPTEST_MASTER`) is not changed and still
 works. Not tested: that the engine keeps `MasterDomain` in
 `autoexec.cfg` when the game exits (the tests stop the clients), and a
-game over OpenSpy itself (that needs a public server). `build/gamespy.py list
-<host>` is a read-only browser (for example, against OpenSpy).
+game over 333networks itself (that needs a public server). `build/gamespy.py list
+<host>` is a read-only browser (333networks by default).

@@ -41,7 +41,7 @@
 #   MPTEST_MASTER=local    (the modern build: docs/MODERN.md GS-1, GS-2)
 #                          a local stand-in for the master server and the
 #                          server list (build/gamespy.py master, on
-#                          127.0.0.1 UDP 27900 and TCP 28910; its log is
+#                          127.0.0.1 UDP 27900 and TCP 28900; its log is
 #                          master.log). Every program gets
 #                          TRON20SRC_MASTERDOMAIN=127.0.0.1, the game is not
 #                          LAN only (MPTEST_LANONLY defaults to 0), and

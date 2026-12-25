@@ -21,7 +21,7 @@
 #   server  ./linux-server.sh with no display (headless: xvfb-run), on the
 #           configuration it writes, with +MasterDomain 127.0.0.1 (the
 #           modern build's default configuration is an Internet game: no
-#           report to OpenSpy from a test); its console must have the world
+#           report to 333networks from a test); its console must have the world
 #           loaded. Then ./linux-run.sh -gogame +join 127.0.0.1:27888
 #           +gametype DiscArena +playername ScriptTest +ErrorLog 1 (in the
 #           prefix of the run step, which has had its first run) must join:
